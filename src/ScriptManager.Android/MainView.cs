@@ -15,7 +15,7 @@ public sealed class MainView : UserControl
 {
     private readonly ObservableCollection<ScriptEntry> _all = new();
     private readonly StackPanel _list = new() { Spacing = 10 };
-    private readonly TextBox _search = new() { Watermark = "搜索游戏或脚本…", Height = 48, FontSize = 16 };
+    private readonly TextBox _search = new() { PlaceholderText = "搜索游戏或脚本…", Height = 48, FontSize = 16 };
     private readonly TextBlock _count = new() { Opacity = .65, FontSize = 12 };
     private readonly TextBlock _detailTitle = new() { FontSize = 20, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _detailDescription = new() { FontSize = 14, TextWrapping = TextWrapping.Wrap, Opacity = .8 };
@@ -28,7 +28,7 @@ public sealed class MainView : UserControl
     private readonly Button _cancelDownload = new() { Content = "取消下载", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     private readonly AndroidGitHubReleaseService _releaseService = new();
     private readonly AndroidMirrorChyanService _mirrorChyanService = new();
-    private readonly TextBox _mirrorCdkInput = new() { Watermark = "Mirror酱 CDK（仅保存在本次运行内存中）", PasswordChar = '●', Height = 44 };
+    private readonly TextBox _mirrorCdkInput = new() { PlaceholderText = "Mirror酱 CDK（仅保存在本次运行内存中）", PasswordChar = '●', Height = 44 };
     private readonly AndroidDownloadQueue _downloadQueue;
     private readonly AndroidFileLibrary _fileLibrary;
     private readonly AndroidApkInstaller _apkInstaller = new();
@@ -75,7 +75,7 @@ public sealed class MainView : UserControl
         {
             _showLibrary = !_showLibrary;
             _libraryToggle.Content = _showLibrary ? "返回项目目录" : "下载库";
-            _detailPanel.IsVisible = false;
+            if (_detailPanel is not null) _detailPanel.IsVisible = false;
             if (_showLibrary)
                 await RenderLibraryAsync();
             else
