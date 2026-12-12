@@ -77,5 +77,5 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
         return DispatchGesture(gesture, null, null);
     }
 
-    public bool Back() => PerformGlobalAction((int)GlobalAction.Back);
+    public bool Back() => PerformGlobalAction(GlobalAction.Back);
 }
