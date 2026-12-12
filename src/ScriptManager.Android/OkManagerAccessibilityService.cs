@@ -53,7 +53,7 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
         if (durationMs < 1 || durationMs > 1000)
             throw new ArgumentOutOfRangeException(nameof(durationMs));
 
-        var path = new Android.Graphics.Path();
+        var path = new global::Android.Graphics.Path();
         path.MoveTo(x, y);
         var gesture = new GestureDescription.Builder()
             .AddStroke(new GestureDescription.StrokeDescription(path, 0, durationMs))
@@ -68,7 +68,7 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
         if (durationMs < 50 || durationMs > 10000)
             throw new ArgumentOutOfRangeException(nameof(durationMs));
 
-        var path = new Android.Graphics.Path();
+        var path = new global::Android.Graphics.Path();
         path.MoveTo(startX, startY);
         path.LineTo(endX, endY);
         var gesture = new GestureDescription.Builder()
@@ -77,5 +77,5 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
         return DispatchGesture(gesture, null, null);
     }
 
-    public bool Back() => PerformGlobalAction(GlobalActionBack);
+    public bool Back() => PerformGlobalAction((int)GlobalAction.Back);
 }
