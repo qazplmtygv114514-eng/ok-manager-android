@@ -30,6 +30,8 @@ public sealed class MainView : UserControl
     private readonly AndroidFileLibrary _fileLibrary;
     private readonly string _downloadDirectory;
     private readonly Button _libraryToggle = new() { Content = "下载库", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _accessibilityButton = new() { Content = "开启辅助功能", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock _accessibilityStatus = new() { FontSize = 11, TextWrapping = TextWrapping.Wrap };
     private bool _showLibrary;
     private string _selectedHomepage = "";
     private string _selectedProjectId = "";
@@ -56,6 +58,10 @@ public sealed class MainView : UserControl
         _count.Foreground = new SolidColorBrush(Color.Parse("#8190AE"));
         header.Children.Add(_count);
         header.Children.Add(_libraryToggle);
+        header.Children.Add(_accessibilityStatus);
+        header.Children.Add(_accessibilityButton);
+        _accessibilityButton.Click += (_, _) => OpenAccessibilitySettings();
+        AttachedToVisualTree += (_, _) => UpdateAccessibilityStatus();
         _libraryToggle.Click += async (_, _) =>
         {
             _showLibrary = !_showLibrary;
@@ -411,6 +417,36 @@ public sealed class MainView : UserControl
             if (_showLibrary && progress.State == AndroidDownloadState.Completed)
                 _ = RenderLibraryAsync();
         });
+    }
+
+    private void OpenAccessibilitySettings()
+    {
+        if (OkManagerAccessibilityService.Current is not null)
+        {
+            UpdateAccessibilityStatus();
+            return;
+        }
+
+        try
+        {
+            var intent = new global::Android.Content.Intent(global::Android.Provider.Settings.ActionAccessibilitySettings);
+            intent.AddFlags(global::Android.Content.ActivityFlags.NewTask);
+            global::Android.App.Application.Context.StartActivity(intent);
+            _accessibilityStatus.Text = "请在系统设置中找到 OK 脚本管家，并由你手动启用辅助功能服务。";
+        }
+        catch (Exception ex)
+        {
+            _accessibilityStatus.Text = $"无法打开辅助功能设置：{ex.Message}";
+        }
+    }
+
+    private void UpdateAccessibilityStatus()
+    {
+        var enabled = OkManagerAccessibilityService.Current is not null;
+        _accessibilityButton.Content = enabled ? "辅助功能已连接" : "开启辅助功能";
+        _accessibilityStatus.Text = enabled
+            ? "辅助功能服务已连接。自动化操作仍需由用户明确发起。"
+            : "辅助功能默认关闭；启用需要你在 Android 系统设置中明确授权。";
     }
 
     private void OpenHomepage()
