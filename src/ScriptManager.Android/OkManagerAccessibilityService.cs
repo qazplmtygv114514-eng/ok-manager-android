@@ -55,10 +55,7 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
 
         var path = new global::Android.Graphics.Path();
         path.MoveTo(x, y);
-        var gesture = new GestureDescription.Builder()
-            .AddStroke(new GestureDescription.StrokeDescription(path, 0, durationMs))
-            .Build();
-        return DispatchGesture(gesture, null, null);
+        return DispatchPath(path, durationMs);
     }
 
     public bool Swipe(float startX, float startY, float endX, float endY, long durationMs = 350)
@@ -71,10 +68,15 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
         var path = new global::Android.Graphics.Path();
         path.MoveTo(startX, startY);
         path.LineTo(endX, endY);
-        var gesture = new GestureDescription.Builder()
-            .AddStroke(new GestureDescription.StrokeDescription(path, 0, durationMs))
-            .Build();
-        return DispatchGesture(gesture, null, null);
+        return DispatchPath(path, durationMs);
+    }
+
+    private bool DispatchPath(global::Android.Graphics.Path path, long durationMs)
+    {
+        var builder = new GestureDescription.Builder();
+        builder.AddStroke(new GestureDescription.StrokeDescription(path, 0, durationMs));
+        var gesture = builder.Build();
+        return gesture is not null && DispatchGesture(gesture, null, null);
     }
 
     public bool Back() => PerformGlobalAction(GlobalAction.Back);
