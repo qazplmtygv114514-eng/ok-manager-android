@@ -25,6 +25,10 @@ public sealed class MainView : UserControl
     private readonly Button _downloadAsset = new() { Content = "下载到本机文件库", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     private readonly AndroidGitHubReleaseService _releaseService = new();
     private readonly AndroidDownloadQueue _downloadQueue;
+    private readonly AndroidFileLibrary _fileLibrary;
+    private readonly string _downloadDirectory;
+    private readonly Button _libraryToggle = new() { Content = "下载库", HorizontalAlignment = HorizontalAlignment.Left };
+    private bool _showLibrary;
     private string _selectedHomepage = "";
     private string _selectedProjectId = "";
     private JsonElement _selectedManifest;
@@ -36,10 +40,11 @@ public sealed class MainView : UserControl
     public MainView()
     {
         Background = new SolidColorBrush(Color.Parse("#0B1020"));
-        var downloadDirectory = Path.Combine(
+        _downloadDirectory = Path.Combine(
             Android.App.Application.Context.FilesDir?.AbsolutePath ?? Android.App.Application.Context.CacheDir!.AbsolutePath,
             "downloads");
-        _downloadQueue = new AndroidDownloadQueue(downloadDirectory);
+        _fileLibrary = new AndroidFileLibrary(_downloadDirectory);
+        _downloadQueue = new AndroidDownloadQueue(_downloadDirectory);
         _downloadQueue.ProgressChanged += OnDownloadProgress;
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(18, 22, 18, 14) };
@@ -48,6 +53,17 @@ public sealed class MainView : UserControl
         header.Children.Add(new TextBlock { Text = "项目目录 · 下载管理 · Android 版", FontSize = 13, Foreground = new SolidColorBrush(Color.Parse("#AAB5CE")) });
         _count.Foreground = new SolidColorBrush(Color.Parse("#8190AE"));
         header.Children.Add(_count);
+        header.Children.Add(_libraryToggle);
+        _libraryToggle.Click += async (_, _) =>
+        {
+            _showLibrary = !_showLibrary;
+            _libraryToggle.Content = _showLibrary ? "返回项目目录" : "下载库";
+            _detailPanel.IsVisible = false;
+            if (_showLibrary)
+                await RenderLibraryAsync();
+            else
+                RenderList();
+        };
         root.Children.Add(header);
 
         _search.Margin = new Thickness(0, 18, 0, 12);
@@ -129,6 +145,12 @@ public sealed class MainView : UserControl
 
     private void RenderList()
     {
+        if (_showLibrary)
+        {
+            _ = RenderLibraryAsync();
+            return;
+        }
+
         _list.Children.Clear();
         var query = _search.Text?.Trim() ?? "";
         var entries = _all.Where(x =>
@@ -171,6 +193,86 @@ public sealed class MainView : UserControl
         }
         if (entries.Count == 0)
             _list.Children.Add(new TextBlock { Text = "没有找到匹配的项目。", Foreground = Brushes.White, Margin = new Thickness(4, 18) });
+    }
+
+    private async Task RenderLibraryAsync()
+    {
+        _list.Children.Clear();
+        _list.Children.Add(new TextBlock
+        {
+            Text = "本机下载文件库",
+            FontSize = 18,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White
+        });
+
+        try
+        {
+            var files = await _fileLibrary.ListAsync();
+            if (files.Count == 0)
+            {
+                _list.Children.Add(new TextBlock
+                {
+                    Text = "暂时没有下载文件。项目下载完成后会保存在这里。",
+                    Foreground = new SolidColorBrush(Color.Parse("#AAB5CE")),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(4, 12)
+                });
+                return;
+            }
+
+            foreach (var file in files)
+            {
+                var card = new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#141E34")),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#293754")),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(12),
+                    Padding = new Thickness(12)
+                };
+                var panel = new StackPanel { Spacing = 6 };
+                panel.Children.Add(new TextBlock
+                {
+                    Text = file.FileName,
+                    FontSize = 14,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = Brushes.White,
+                    TextWrapping = TextWrapping.Wrap
+                });
+                panel.Children.Add(new TextBlock
+                {
+                    Text = $"{file.SizeBytes / 1024d / 1024d:F1} MB · {file.ModifiedAt.ToLocalTime():yyyy-MM-dd HH:mm}",
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(Color.Parse("#8190AE"))
+                });
+                var delete = new Button { Content = "删除文件", HorizontalAlignment = HorizontalAlignment.Left };
+                delete.Click += async (_, _) =>
+                {
+                    try
+                    {
+                        await _fileLibrary.DeleteAsync(file.FileName);
+                        await RenderLibraryAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        _downloadStatus.Text = $"删除失败：{ex.Message}";
+                    }
+                };
+                panel.Children.Add(delete);
+                card.Child = panel;
+                _list.Children.Add(card);
+            }
+        }
+        catch (Exception ex)
+        {
+            _list.Children.Add(new TextBlock
+            {
+                Text = $"无法读取下载库：{ex.Message}",
+                Foreground = Brushes.OrangeRed,
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
     }
 
     private void ShowDetails(ScriptEntry entry)
@@ -303,6 +405,9 @@ public sealed class MainView : UserControl
                 AndroidDownloadState.Failed => $"下载失败：{progress.Error}",
                 _ => progress.State.ToString()
             };
+
+            if (_showLibrary && progress.State == AndroidDownloadState.Completed)
+                _ = RenderLibraryAsync();
         });
     }
 
