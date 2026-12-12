@@ -6,14 +6,56 @@ namespace ScriptManager.Android;
 
 public sealed class App : Avalonia.Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AndroidStartupDiagnostics.Mark("App.Initialize entered");
+        try
+        {
+            AvaloniaXamlLoader.Load(this);
+            AndroidStartupDiagnostics.Mark("App.Initialize XAML loaded");
+        }
+        catch (Exception ex)
+        {
+            AndroidStartupDiagnostics.Failure("App.Initialize XAML failed", ex);
+            throw;
+        }
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IActivityApplicationLifetime activityLifetime)
-            activityLifetime.MainViewFactory = () => new MainView();
-        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
-            singleView.MainView = new MainView();
-        base.OnFrameworkInitializationCompleted();
+        AndroidStartupDiagnostics.Mark("App.OnFrameworkInitializationCompleted entered");
+        try
+        {
+            if (ApplicationLifetime is IActivityApplicationLifetime activityLifetime)
+                activityLifetime.MainViewFactory = () => CreateMainView("Activity lifetime");
+            else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
+                singleView.MainView = CreateMainView("Single-view lifetime");
+            else
+                AndroidStartupDiagnostics.Mark($"Unknown application lifetime: {ApplicationLifetime?.GetType().FullName ?? "null"}");
+
+            base.OnFrameworkInitializationCompleted();
+            AndroidStartupDiagnostics.Mark("App.OnFrameworkInitializationCompleted completed");
+        }
+        catch (Exception ex)
+        {
+            AndroidStartupDiagnostics.Failure("App.OnFrameworkInitializationCompleted failed", ex);
+            throw;
+        }
+    }
+
+    private static MainView CreateMainView(string lifetime)
+    {
+        AndroidStartupDiagnostics.Mark($"MainView creation requested ({lifetime})");
+        try
+        {
+            var view = new MainView();
+            AndroidStartupDiagnostics.Mark("MainView constructor completed");
+            return view;
+        }
+        catch (Exception ex)
+        {
+            AndroidStartupDiagnostics.Failure("MainView constructor failed", ex);
+            throw;
+        }
     }
 }
