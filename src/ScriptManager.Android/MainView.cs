@@ -47,6 +47,7 @@ public sealed class MainView : UserControl
 
     public MainView()
     {
+        AndroidStartupDiagnostics.Mark("MainView constructor entered");
         Background = new SolidColorBrush(Color.Parse("#0B1020"));
         _downloadDirectory = Path.Combine(
             global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? global::Android.App.Application.Context.CacheDir!.AbsolutePath,
@@ -54,6 +55,7 @@ public sealed class MainView : UserControl
         _fileLibrary = new AndroidFileLibrary(_downloadDirectory);
         _downloadQueue = new AndroidDownloadQueue(_downloadDirectory);
         _downloadQueue.ProgressChanged += OnDownloadProgress;
+        AndroidStartupDiagnostics.Mark("MainView services initialized");
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(18, 22, 18, 14) };
         var header = new StackPanel { Spacing = 4 };
@@ -124,6 +126,7 @@ public sealed class MainView : UserControl
         Grid.SetRow(_detailPanel, 4);
         root.Children.Add(_detailPanel);
         Content = root;
+        AndroidStartupDiagnostics.Mark("MainView visual tree assigned");
 
         _openHomepage.Click += (_, _) => OpenHomepage();
         _checkRelease.Click += async (_, _) => await CheckReleaseAsync();
@@ -134,8 +137,11 @@ public sealed class MainView : UserControl
                 _downloadStatus.Text = "已请求取消下载…";
         };
 
+        AndroidStartupDiagnostics.Mark("MainView loading embedded catalog");
         LoadCatalog();
+        AndroidStartupDiagnostics.Mark($"MainView catalog loaded: {_all.Count} entries");
         RenderList();
+        AndroidStartupDiagnostics.Mark("MainView initial list rendered");
     }
 
     private void LoadCatalog()
