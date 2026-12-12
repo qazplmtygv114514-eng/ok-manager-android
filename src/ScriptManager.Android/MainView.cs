@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace ScriptManager.Android;
 
@@ -18,18 +19,33 @@ public sealed class MainView : UserControl
     private readonly TextBlock _detailDescription = new() { FontSize = 14, TextWrapping = TextWrapping.Wrap, Opacity = .8 };
     private readonly TextBlock _detailCompatibility = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _detailUrl = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DodgerBlue };
+    private readonly TextBlock _downloadStatus = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     private readonly Button _openHomepage = new() { Content = "打开项目主页", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _checkRelease = new() { Content = "检查 GitHub 下载", HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _downloadAsset = new() { Content = "下载到本机文件库", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+    private readonly AndroidGitHubReleaseService _releaseService = new();
+    private readonly AndroidDownloadQueue _downloadQueue;
     private string _selectedHomepage = "";
+    private string _selectedProjectId = "";
+    private JsonElement _selectedManifest;
+    private AndroidProjectCapability? _selectedCapability;
+    private AndroidReleaseAsset? _selectedAsset;
     private readonly Border _detailPanel;
     private string _category = "全部";
 
     public MainView()
     {
         Background = new SolidColorBrush(Color.Parse("#0B1020"));
+        var downloadDirectory = Path.Combine(
+            Android.App.Application.Context.FilesDir?.AbsolutePath ?? Android.App.Application.Context.CacheDir!.AbsolutePath,
+            "downloads");
+        _downloadQueue = new AndroidDownloadQueue(downloadDirectory);
+        _downloadQueue.ProgressChanged += OnDownloadProgress;
+
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(18, 22, 18, 14) };
         var header = new StackPanel { Spacing = 4 };
         header.Children.Add(new TextBlock { Text = "OK脚本管家", FontSize = 27, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
-        header.Children.Add(new TextBlock { Text = "游戏脚本集中管理 · Android 版", FontSize = 13, Foreground = new SolidColorBrush(Color.Parse("#AAB5CE")) });
+        header.Children.Add(new TextBlock { Text = "项目目录 · 下载管理 · Android 版", FontSize = 13, Foreground = new SolidColorBrush(Color.Parse("#AAB5CE")) });
         _count.Foreground = new SolidColorBrush(Color.Parse("#8190AE"));
         header.Children.Add(_count);
         root.Children.Add(header);
@@ -56,6 +72,10 @@ public sealed class MainView : UserControl
         Grid.SetRow(scroll, 3);
         root.Children.Add(scroll);
 
+        var detailActions = new StackPanel { Spacing = 8 };
+        detailActions.Children.Add(_openHomepage);
+        detailActions.Children.Add(_checkRelease);
+        detailActions.Children.Add(_downloadAsset);
         _detailPanel = new Border
         {
             IsVisible = false,
@@ -65,12 +85,15 @@ public sealed class MainView : UserControl
             CornerRadius = new CornerRadius(16),
             Padding = new Thickness(16),
             Margin = new Thickness(0, 12, 0, 0),
-            Child = new StackPanel { Spacing = 8, Children = { _detailTitle, _detailDescription, _detailCompatibility, _detailUrl, _openHomepage } }
+            Child = new StackPanel { Spacing = 8, Children = { _detailTitle, _detailDescription, _detailCompatibility, _detailUrl, _downloadStatus, detailActions } }
         };
         Grid.SetRow(_detailPanel, 4);
         root.Children.Add(_detailPanel);
         Content = root;
+
         _openHomepage.Click += (_, _) => OpenHomepage();
+        _checkRelease.Click += async (_, _) => await CheckReleaseAsync();
+        _downloadAsset.Click += async (_, _) => await DownloadSelectedAssetAsync();
 
         LoadCatalog();
         RenderList();
@@ -100,6 +123,7 @@ public sealed class MainView : UserControl
     }
 
     private static string GetString(JsonElement element, string property) =>
+        element.ValueKind == JsonValueKind.Object &&
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() ?? "" : "";
 
@@ -151,14 +175,135 @@ public sealed class MainView : UserControl
 
     private void ShowDetails(ScriptEntry entry)
     {
+        _selectedProjectId = entry.Id;
         _selectedHomepage = entry.HomepageUrl;
+        _selectedCapability = entry.Capability;
+        _selectedAsset = null;
+        _downloadAsset.IsEnabled = false;
+        _downloadStatus.Text = "";
         _openHomepage.IsVisible = Uri.TryCreate(_selectedHomepage, UriKind.Absolute, out var homeUri) &&
                                   (homeUri.Scheme == "https" || homeUri.Scheme == "http");
         _detailTitle.Text = entry.Name;
         _detailDescription.Text = entry.Description;
         _detailCompatibility.Text = $"{entry.Capability.Label}\n{entry.Capability.Description}";
         _detailUrl.Text = string.IsNullOrWhiteSpace(entry.HomepageUrl) ? "暂无项目主页" : entry.HomepageUrl;
+        _selectedManifest = FindManifest(entry.Id);
+        _checkRelease.IsEnabled = _selectedManifest.ValueKind == JsonValueKind.Object &&
+            _selectedManifest.TryGetProperty("sources", out var sources) &&
+            sources.ValueKind == JsonValueKind.Array &&
+            sources.EnumerateArray().Any(s => GetString(s, "type").Equals("GitHubRelease", StringComparison.OrdinalIgnoreCase));
         _detailPanel.IsVisible = true;
+    }
+
+    private static JsonElement FindManifest(string id)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        foreach (var resource in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                using var stream = assembly.GetManifestResourceStream(resource);
+                if (stream is null) continue;
+                using var document = JsonDocument.Parse(stream);
+                if (GetString(document.RootElement, "id").Equals(id, StringComparison.OrdinalIgnoreCase))
+                    return document.RootElement.Clone();
+            }
+            catch { }
+        }
+        return default;
+    }
+
+    private async Task CheckReleaseAsync()
+    {
+        if (_selectedManifest.ValueKind != JsonValueKind.Object)
+            return;
+
+        _checkRelease.IsEnabled = false;
+        _downloadAsset.IsEnabled = false;
+        _selectedAsset = null;
+        _downloadStatus.Text = "正在检查 GitHub Releases…";
+        try
+        {
+            var sources = _selectedManifest.GetProperty("sources");
+            for (var i = 0; i < sources.GetArrayLength(); i++)
+            {
+                if (!GetString(sources[i], "type").Equals("GitHubRelease", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var assets = await _releaseService.FindAssetsAsync(_selectedManifest, i);
+                _selectedAsset = assets.FirstOrDefault();
+                if (_selectedAsset is null)
+                    continue;
+
+                var size = _selectedAsset.SizeBytes > 0
+                    ? $" · {(_selectedAsset.SizeBytes / 1024d / 1024d):F1} MB"
+                    : "";
+                _downloadStatus.Text = $"最新版本：{_selectedAsset.Version}\n文件：{_selectedAsset.AssetName}{size}\n下载仅保存到应用私有文件库，不会自动安装或执行。";
+                _downloadAsset.IsEnabled = true;
+                return;
+            }
+
+            _downloadStatus.Text = "没有找到可用的 GitHub 下载源。";
+        }
+        catch (Exception ex)
+        {
+            _downloadStatus.Text = $"检查失败：{ex.Message}";
+        }
+        finally
+        {
+            _checkRelease.IsEnabled = true;
+        }
+    }
+
+    private async Task DownloadSelectedAssetAsync()
+    {
+        if (_selectedAsset is null || string.IsNullOrWhiteSpace(_selectedProjectId))
+            return;
+
+        _downloadAsset.IsEnabled = false;
+        var fileName = Path.GetFileName(_selectedAsset.AssetName);
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            _downloadStatus.Text = "下载文件名无效。";
+            return;
+        }
+
+        try
+        {
+            await _downloadQueue.EnqueueAsync(new AndroidDownloadRequest(
+                _selectedProjectId,
+                _detailTitle.Text ?? _selectedProjectId,
+                _selectedAsset.DownloadUri,
+                $"{_selectedProjectId}-{fileName}",
+                _selectedAsset.Sha256));
+            _downloadStatus.Text = "已加入下载队列。";
+        }
+        catch (Exception ex)
+        {
+            _downloadStatus.Text = $"无法加入下载队列：{ex.Message}";
+            _downloadAsset.IsEnabled = true;
+        }
+    }
+
+    private void OnDownloadProgress(AndroidDownloadProgress progress)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!string.Equals(progress.ProjectId, _selectedProjectId, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var total = progress.TotalBytes is > 0 ? $" / {progress.TotalBytes.Value / 1024d / 1024d:F1} MB" : "";
+            _downloadStatus.Text = progress.State switch
+            {
+                AndroidDownloadState.Queued => "下载任务排队中…",
+                AndroidDownloadState.Downloading => $"下载中：{progress.BytesReceived / 1024d / 1024d:F1} MB{total}",
+                AndroidDownloadState.Verifying => "下载完成，正在校验文件…",
+                AndroidDownloadState.Completed => $"下载完成，已保存：{progress.BytesReceived / 1024d / 1024d:F1} MB",
+                AndroidDownloadState.Cancelled => "下载已取消。",
+                AndroidDownloadState.Failed => $"下载失败：{progress.Error}",
+                _ => progress.State.ToString()
+            };
+        });
     }
 
     private void OpenHomepage()
