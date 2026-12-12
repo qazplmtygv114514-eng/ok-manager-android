@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
@@ -54,8 +55,20 @@ public sealed class App : Avalonia.Application
         }
         catch (Exception ex)
         {
-            AndroidStartupDiagnostics.Failure("MainView constructor failed", ex);
-            throw;
+            AndroidStartupDiagnostics.Failure("MainView constructor failed; showing startup failure page", ex);
+            var details = "OK 脚本管家启动界面初始化失败。" + Environment.NewLine
+                + Environment.NewLine + ex.GetType().FullName + ": " + ex.Message
+                + Environment.NewLine + Environment.NewLine + ex;
+            return new MainView(new ScrollViewer
+            {
+                Content = new TextBlock
+                {
+                    Text = details,
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    Margin = new Thickness(20),
+                    FontSize = 13
+                }
+            });
         }
     }
 }
