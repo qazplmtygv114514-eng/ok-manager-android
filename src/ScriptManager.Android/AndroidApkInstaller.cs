@@ -1,6 +1,5 @@
 using Android.App;
 using Android.Content;
-using Android.Content.PM;
 using Android.OS;
 using Android.Widget;
 
@@ -12,6 +11,12 @@ namespace ScriptManager.Android;
 /// </summary>
 public sealed class AndroidApkInstaller
 {
+    private const int ModeFullInstall = 1;
+    private const int StatusSuccess = 0;
+    private const int StatusPendingUserAction = -1;
+    private const int StatusFailure = 1;
+    private const string ExtraIntent = "android.intent.extra.INTENT";
+
     public async Task InstallAsync(string apkPath, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(apkPath) || !File.Exists(apkPath))
@@ -23,7 +28,7 @@ public sealed class AndroidApkInstaller
         var context = global::Android.App.Application.Context;
         var packageInstaller = context.PackageManager!.PackageInstaller;
         var fileInfo = new FileInfo(apkPath);
-        var parameters = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.ModeFullInstall);
+        var parameters = new global::Android.Content.PM.PackageInstaller.SessionParams(ModeFullInstall);
         parameters.SetSize(fileInfo.Length);
 
         var sessionId = packageInstaller.CreateSession(parameters);
@@ -53,6 +58,9 @@ public sealed class AndroidApkInstaller
             throw;
         }
     }
+
+    internal static (int Success, int PendingUserAction, int Failure, string ExtraIntentKey) StatusValues =>
+        (StatusSuccess, StatusPendingUserAction, StatusFailure, ExtraIntent);
 }
 
 [BroadcastReceiver(Enabled = true, Exported = false)]
@@ -63,10 +71,11 @@ public sealed class AndroidApkInstallStatusReceiver : BroadcastReceiver
         if (context is null || intent is null)
             return;
 
-        var status = intent.GetIntExtra(PackageInstaller.ExtraStatus, PackageInstaller.StatusFailure);
-        if (status == PackageInstaller.StatusPendingUserAction)
+        var values = AndroidApkInstaller.StatusValues;
+        var status = intent.GetIntExtra("android.content.pm.extra.STATUS", values.Failure);
+        if (status == values.PendingUserAction)
         {
-            var confirmation = intent.GetParcelableExtra(PackageInstaller.ExtraIntent) as Intent;
+            var confirmation = intent.GetParcelableExtra(values.ExtraIntentKey) as Intent;
             if (confirmation is not null)
             {
                 confirmation.AddFlags(ActivityFlags.NewTask);
@@ -75,9 +84,9 @@ public sealed class AndroidApkInstallStatusReceiver : BroadcastReceiver
             return;
         }
 
-        var message = status == PackageInstaller.StatusSuccess
+        var message = status == values.Success
             ? "APK 安装完成。"
-            : $"APK 安装失败：{intent.GetStringExtra(PackageInstaller.ExtraStatusMessage) ?? "未知错误"}";
+            : $"APK 安装失败：{intent.GetStringExtra("android.content.pm.extra.STATUS_MESSAGE") ?? "未知错误"}";
         Toast.MakeText(context, message, ToastLength.Long)?.Show();
     }
 }
