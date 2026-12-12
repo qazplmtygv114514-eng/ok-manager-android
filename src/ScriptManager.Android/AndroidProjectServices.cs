@@ -191,10 +191,29 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ValidateRequest(request);
-        await _queue.Writer.WriteAsync(new WorkItem(request), cancellationToken).ConfigureAwait(false);
-        Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Queued, 0, null));
+
+        var transferCancellation = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        if (!_active.TryAdd(request.ProjectId, transferCancellation))
+        {
+            transferCancellation.Dispose();
+            throw new InvalidOperationException("该项目已有排队或下载任务。");
+        }
+
+        try
+        {
+            await _queue.Writer.WriteAsync(
+                new WorkItem(request, transferCancellation), cancellationToken).ConfigureAwait(false);
+            Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Queued, 0, null));
+        }
+        catch
+        {
+            _active.TryRemove(request.ProjectId, out _);
+            transferCancellation.Dispose();
+            throw;
+        }
     }
 
+    /// <summary>Cancels either a queued transfer or the currently active transfer for this project.</summary>
     public bool Cancel(string projectId)
     {
         if (!_active.TryGetValue(projectId, out var cancellation))
@@ -211,29 +230,24 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
             await foreach (var item in _queue.Reader.ReadAllAsync(_shutdown.Token).ConfigureAwait(false))
             {
                 var request = item.Request;
-                using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
-            if (!_active.TryAdd(request.ProjectId, cancellation))
-            {
-                Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Failed, 0, null,
-                    "该项目已有下载任务。"));
-                continue;
-            }
-
-            try
-            {
-                await DownloadOneAsync(request, cancellation.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Cancelled, 0, null));
-            }
-            catch (Exception ex)
-            {
-                Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Failed, 0, null, ex.Message));
-            }
+                var cancellation = item.Cancellation;
+                try
+                {
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    await DownloadOneAsync(request, cancellation.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Cancelled, 0, null));
+                }
+                catch (Exception ex)
+                {
+                    Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Failed, 0, null, ex.Message));
+                }
                 finally
                 {
                     _active.TryRemove(request.ProjectId, out _);
+                    cancellation.Dispose();
                 }
             }
         }
@@ -328,10 +342,13 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
         foreach (var cancellation in _active.Values)
             cancellation.Cancel();
         await _worker.ConfigureAwait(false);
+        foreach (var cancellation in _active.Values)
+            cancellation.Dispose();
+        _active.Clear();
         if (_ownsHttpClient)
             _httpClient.Dispose();
         _shutdown.Dispose();
     }
 
-    private sealed record WorkItem(AndroidDownloadRequest Request);
+    private sealed record WorkItem(AndroidDownloadRequest Request, CancellationTokenSource Cancellation);
 }
