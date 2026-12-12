@@ -36,7 +36,7 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
     {
     }
 
-    protected override void OnDestroy()
+    public override void OnDestroy()
     {
         if (ReferenceEquals(Current, this))
         {
