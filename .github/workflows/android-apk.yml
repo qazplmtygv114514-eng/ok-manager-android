@@ -30,7 +30,7 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
       - name: Restore
-        run: dotnet restore src/ScriptManager.Android/ScriptManager.Android.csproj
+        run: dotnet restore src/ScriptManager.Android/ScriptManager.Android.csproj -r android-arm64
       - name: Build arm64 APK
         run: dotnet publish src/ScriptManager.Android/ScriptManager.Android.csproj -c Debug -f net10.0-android -r android-arm64 -p:AndroidPackageFormat=apk --no-restore
       - name: Upload APK
