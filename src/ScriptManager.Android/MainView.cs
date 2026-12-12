@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Button = Avalonia.Controls.Button;
 
 namespace ScriptManager.Android;
 
