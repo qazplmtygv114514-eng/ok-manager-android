@@ -25,6 +25,7 @@ public sealed class MainView : UserControl
     private readonly Button _openHomepage = new() { Content = "打开项目主页", HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _checkRelease = new() { Content = "检查 GitHub 下载", HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _downloadAsset = new() { Content = "下载到本机文件库", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
+    private readonly Button _cancelDownload = new() { Content = "取消下载", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     private readonly AndroidGitHubReleaseService _releaseService = new();
     private readonly AndroidDownloadQueue _downloadQueue;
     private readonly AndroidFileLibrary _fileLibrary;
@@ -100,6 +101,7 @@ public sealed class MainView : UserControl
         detailActions.Children.Add(_openHomepage);
         detailActions.Children.Add(_checkRelease);
         detailActions.Children.Add(_downloadAsset);
+        detailActions.Children.Add(_cancelDownload);
         _detailPanel = new Border
         {
             IsVisible = false,
@@ -118,6 +120,11 @@ public sealed class MainView : UserControl
         _openHomepage.Click += (_, _) => OpenHomepage();
         _checkRelease.Click += async (_, _) => await CheckReleaseAsync();
         _downloadAsset.Click += async (_, _) => await DownloadSelectedAssetAsync();
+        _cancelDownload.Click += (_, _) =>
+        {
+            if (_downloadQueue.Cancel(_selectedProjectId))
+                _downloadStatus.Text = "已请求取消下载…";
+        };
 
         LoadCatalog();
         RenderList();
@@ -290,6 +297,7 @@ public sealed class MainView : UserControl
         _selectedCapability = entry.Capability;
         _selectedAsset = null;
         _downloadAsset.IsEnabled = false;
+        _cancelDownload.IsEnabled = false;
         _downloadStatus.Text = "";
         _openHomepage.IsVisible = Uri.TryCreate(_selectedHomepage, UriKind.Absolute, out var homeUri) &&
                                   (homeUri.Scheme == "https" || homeUri.Scheme == "http");
@@ -387,6 +395,7 @@ public sealed class MainView : UserControl
                 $"{_selectedProjectId}-{fileName}",
                 _selectedAsset.Sha256));
             _downloadStatus.Text = "已加入下载队列。";
+            _cancelDownload.IsEnabled = true;
         }
         catch (Exception ex)
         {
@@ -413,6 +422,10 @@ public sealed class MainView : UserControl
                 AndroidDownloadState.Failed => $"下载失败：{progress.Error}",
                 _ => progress.State.ToString()
             };
+
+            _cancelDownload.IsEnabled = progress.State is AndroidDownloadState.Queued or AndroidDownloadState.Downloading or AndroidDownloadState.Verifying;
+            if (progress.State is AndroidDownloadState.Completed or AndroidDownloadState.Cancelled or AndroidDownloadState.Failed)
+                _downloadAsset.IsEnabled = _selectedAsset is not null;
 
             if (_showLibrary && progress.State == AndroidDownloadState.Completed)
                 _ = RenderLibraryAsync();
