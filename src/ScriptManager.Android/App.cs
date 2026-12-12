@@ -44,7 +44,7 @@ public sealed class App : Avalonia.Application
         }
     }
 
-    private static MainView CreateMainView(string lifetime)
+    private static Control CreateMainView(string lifetime)
     {
         AndroidStartupDiagnostics.Mark($"MainView creation requested ({lifetime})");
         try
@@ -59,8 +59,10 @@ public sealed class App : Avalonia.Application
             var details = "OK 脚本管家启动界面初始化失败。" + Environment.NewLine
                 + Environment.NewLine + ex.GetType().FullName + ": " + ex.Message
                 + Environment.NewLine + Environment.NewLine + ex;
-            return new MainView(new ScrollViewer
+            return new UserControl
             {
+                Content = new ScrollViewer
+                {
                 Content = new TextBlock
                 {
                     Text = details,
@@ -68,7 +70,8 @@ public sealed class App : Avalonia.Application
                     Margin = new Thickness(20),
                     FontSize = 13
                 }
-            });
+                }
+            };
         }
     }
 }
