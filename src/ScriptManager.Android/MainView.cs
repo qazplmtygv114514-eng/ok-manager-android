@@ -49,7 +49,7 @@ public sealed class MainView : UserControl
     {
         Background = new SolidColorBrush(Color.Parse("#0B1020"));
         _downloadDirectory = Path.Combine(
-            global::global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? global::Android.App.Application.Context.CacheDir!.AbsolutePath,
+            global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? global::Android.App.Application.Context.CacheDir!.AbsolutePath,
             "downloads");
         _fileLibrary = new AndroidFileLibrary(_downloadDirectory);
         _downloadQueue = new AndroidDownloadQueue(_downloadDirectory);
@@ -505,7 +505,7 @@ public sealed class MainView : UserControl
         {
             var intent = new global::Android.Content.Intent(global::Android.Provider.Settings.ActionAccessibilitySettings);
             intent.AddFlags(global::Android.Content.ActivityFlags.NewTask);
-            global::global::Android.App.Application.Context.StartActivity(intent);
+            global::Android.App.Application.Context.StartActivity(intent);
             _accessibilityStatus.Text = "请在系统设置中找到 OK 脚本管家，并由你手动启用辅助功能服务。";
         }
         catch (Exception ex)
