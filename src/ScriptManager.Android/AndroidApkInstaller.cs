@@ -75,7 +75,9 @@ public sealed class AndroidApkInstallStatusReceiver : BroadcastReceiver
         var status = intent.GetIntExtra("android.content.pm.extra.STATUS", values.Failure);
         if (status == values.PendingUserAction)
         {
-            var confirmation = intent.GetParcelableExtra(values.ExtraIntentKey) as Intent;
+            var confirmation = OperatingSystem.IsAndroidVersionAtLeast(33)
+                ? intent.GetParcelableExtra(values.ExtraIntentKey, Java.Lang.Class.FromType(typeof(Intent))) as Intent
+                : intent.GetParcelableExtra(values.ExtraIntentKey) as Intent;
             if (confirmation is not null)
             {
                 confirmation.AddFlags(ActivityFlags.NewTask);
