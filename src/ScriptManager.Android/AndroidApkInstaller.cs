@@ -11,7 +11,7 @@ namespace ScriptManager.Android;
 /// </summary>
 public sealed class AndroidApkInstaller
 {
-    private const int ModeFullInstall = 1;
+    private const global::Android.Content.PM.PackageInstallMode ModeFullInstall = global::Android.Content.PM.PackageInstallMode.FullInstall;
     private const int StatusSuccess = 0;
     private const int StatusPendingUserAction = -1;
     private const int StatusFailure = 1;
