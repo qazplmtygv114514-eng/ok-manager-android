@@ -27,6 +27,8 @@ public sealed class MainView : UserControl
     private readonly Button _downloadAsset = new() { Content = "下载到本机文件库", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     private readonly Button _cancelDownload = new() { Content = "取消下载", HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
     private readonly AndroidGitHubReleaseService _releaseService = new();
+    private readonly AndroidMirrorChyanService _mirrorChyanService = new();
+    private readonly TextBox _mirrorCdkInput = new() { Watermark = "Mirror酱 CDK（仅保存在本次运行内存中）", PasswordChar = '●', Height = 44 };
     private readonly AndroidDownloadQueue _downloadQueue;
     private readonly AndroidFileLibrary _fileLibrary;
     private readonly AndroidApkInstaller _apkInstaller = new();
@@ -117,7 +119,7 @@ public sealed class MainView : UserControl
             CornerRadius = new CornerRadius(16),
             Padding = new Thickness(16),
             Margin = new Thickness(0, 12, 0, 0),
-            Child = new StackPanel { Spacing = 8, Children = { _detailTitle, _detailDescription, _detailCompatibility, _detailUrl, _downloadStatus, detailActions } }
+            Child = new StackPanel { Spacing = 8, Children = { _detailTitle, _detailDescription, _detailCompatibility, _detailUrl, _mirrorCdkInput, _downloadStatus, detailActions } }
         };
         Grid.SetRow(_detailPanel, 4);
         root.Children.Add(_detailPanel);
@@ -334,10 +336,17 @@ public sealed class MainView : UserControl
         _detailCompatibility.Text = $"{entry.Capability.Label}\n{entry.Capability.Description}";
         _detailUrl.Text = string.IsNullOrWhiteSpace(entry.HomepageUrl) ? "暂无项目主页" : entry.HomepageUrl;
         _selectedManifest = FindManifest(entry.Id);
-        _checkRelease.IsEnabled = _selectedManifest.ValueKind == JsonValueKind.Object &&
+        var hasMirrorSource = _selectedManifest.ValueKind == JsonValueKind.Object &&
             _selectedManifest.TryGetProperty("sources", out var sources) &&
             sources.ValueKind == JsonValueKind.Array &&
-            sources.EnumerateArray().Any(s => GetString(s, "type").Equals("GitHubRelease", StringComparison.OrdinalIgnoreCase));
+            sources.EnumerateArray().Any(s => GetString(s, "type").Equals("MirrorChyan", StringComparison.OrdinalIgnoreCase));
+        _mirrorCdkInput.IsVisible = hasMirrorSource;
+        _checkRelease.IsEnabled = _selectedManifest.ValueKind == JsonValueKind.Object &&
+            _selectedManifest.TryGetProperty("sources", out var availableSources) &&
+            availableSources.ValueKind == JsonValueKind.Array &&
+            availableSources.EnumerateArray().Any(s =>
+                GetString(s, "type").Equals("GitHubRelease", StringComparison.OrdinalIgnoreCase) ||
+                GetString(s, "type").Equals("MirrorChyan", StringComparison.OrdinalIgnoreCase));
         _detailPanel.IsVisible = true;
     }
 
@@ -367,17 +376,38 @@ public sealed class MainView : UserControl
         _checkRelease.IsEnabled = false;
         _downloadAsset.IsEnabled = false;
         _selectedAsset = null;
-        _downloadStatus.Text = "正在检查 GitHub Releases…";
+        _downloadStatus.Text = "正在检查可用下载源…";
         try
         {
             var sources = _selectedManifest.GetProperty("sources");
+            var mirrorConfiguredButSkipped = false;
             for (var i = 0; i < sources.GetArrayLength(); i++)
             {
-                if (!GetString(sources[i], "type").Equals("GitHubRelease", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                var source = sources[i];
+                var type = GetString(source, "type");
 
-                var assets = await _releaseService.FindAssetsAsync(_selectedManifest, i);
-                _selectedAsset = assets.FirstOrDefault();
+                if (type.Equals("MirrorChyan", StringComparison.OrdinalIgnoreCase))
+                {
+                    var cdk = _mirrorCdkInput.Text?.Trim() ?? "";
+                    if (cdk.Length == 0)
+                    {
+                        mirrorConfiguredButSkipped = true;
+                        continue;
+                    }
+
+                    _selectedAsset = await _mirrorChyanService.FindAssetAsync(
+                        source, cdk, _selectedHomepage);
+                }
+                else if (type.Equals("GitHubRelease", StringComparison.OrdinalIgnoreCase))
+                {
+                    var assets = await _releaseService.FindAssetsAsync(_selectedManifest, i);
+                    _selectedAsset = assets.FirstOrDefault();
+                }
+                else
+                {
+                    continue;
+                }
+
                 if (_selectedAsset is null)
                     continue;
 
@@ -387,12 +417,17 @@ public sealed class MainView : UserControl
                 var platformWarning = _selectedCapability?.CanRunOnDevice == true
                     ? "检测到安卓平台声明；安装前仍需核对 APK 签名和系统兼容性。"
                     : "注意：该项目没有安卓运行声明，下载内容可能是 Windows 版本，不能在手机本机执行。";
-                _downloadStatus.Text = $"最新版本：{_selectedAsset.Version}\n文件：{_selectedAsset.AssetName}{size}\n{platformWarning}\n下载仅保存到应用私有文件库，不会自动安装或执行。";
+                var credentialNote = type.Equals("MirrorChyan", StringComparison.OrdinalIgnoreCase)
+                    ? "\nCDK仅保存在本次运行内存中，不会写入文件。"
+                    : "";
+                _downloadStatus.Text = $"最新版本：{_selectedAsset.Version}\n文件：{_selectedAsset.AssetName}{size}\n{platformWarning}{credentialNote}\n下载仅保存到应用私有文件库，不会自动安装或执行。";
                 _downloadAsset.IsEnabled = true;
                 return;
             }
 
-            _downloadStatus.Text = "没有找到可用的 GitHub 下载源。";
+            _downloadStatus.Text = mirrorConfiguredButSkipped
+                ? "该项目优先使用 Mirror酱，但尚未输入 CDK；当前没有可用的 GitHub 备用源。"
+                : "没有找到可用的下载源。";
         }
         catch (Exception ex)
         {
