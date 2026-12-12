@@ -63,9 +63,12 @@ public sealed class MainView : UserControl
         header.Children.Add(_accessibilityStatus);
         header.Children.Add(_accessibilityButton);
         _accessibilityButton.Click += (_, _) => OpenAccessibilitySettings();
-        AttachedToVisualTree += (_, _) => UpdateAccessibilityStatus();
+        AttachedToVisualTree += (_, _) =>
+        {
+            OkManagerAccessibilityService.ConnectionChanged += OnAccessibilityConnectionChanged;
+            UpdateAccessibilityStatus();
+        };
         DetachedFromVisualTree += (_, _) => OkManagerAccessibilityService.ConnectionChanged -= OnAccessibilityConnectionChanged;
-        OkManagerAccessibilityService.ConnectionChanged += OnAccessibilityConnectionChanged;
         _libraryToggle.Click += async (_, _) =>
         {
             _showLibrary = !_showLibrary;
