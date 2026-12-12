@@ -34,19 +34,18 @@ public class MainActivity : AvaloniaMainActivity
         try
         {
             var message = "OK 脚本管家启动失败（Android 原生诊断）"
-                + Environment.NewLine + Environment.NewLine
+                + System.Environment.NewLine + System.Environment.NewLine
                 + exception.GetType().FullName + ": " + exception.Message
-                + Environment.NewLine + Environment.NewLine
+                + System.Environment.NewLine + System.Environment.NewLine
                 + exception
-                + Environment.NewLine + Environment.NewLine
+                + System.Environment.NewLine + System.Environment.NewLine
                 + "诊断日志保存在应用私有目录：files/startup-diagnostics.log";
 
             var text = new TextView(this)
             {
                 Text = message,
                 TextSize = 13,
-                TextIsSelectable = true
-            };
+                            };
             var density = Resources?.DisplayMetrics?.Density ?? 1f;
             var padding = (int)(18 * density);
             text.SetPadding(padding, padding, padding, padding);
