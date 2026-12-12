@@ -1,0 +1,256 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ScriptManager.App.ViewModels"
+        xmlns:loc="using:ScriptManager.Core.Localization"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="720"
+        Width="1160" Height="740"
+        MinWidth="900" MinHeight="600"
+        x:Class="ScriptManager.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/ok-manager.ico"
+        Title="{Binding WindowTitle}">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="230,*">
+        <!-- 左侧导航栏 -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="12,18">
+            <DockPanel LastChildFill="True">
+                <!-- 标题区 -->
+                <StackPanel DockPanel.Dock="Top" Margin="6,0,6,20" Spacing="4">
+                    <TextBlock Text="{Binding [App_Name], Source={x:Static loc:Loc.Instance}}" FontSize="20" FontWeight="Bold" />
+                    <TextBlock Text="{Binding [App_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Child Session at a glance: start (and open its view), view / hide, close, from every page. -->
+                <Border DockPanel.Dock="Bottom"
+                        Classes="card"
+                        Padding="12"
+                        Margin="0,12,0,0"
+                        DataContext="{Binding ChildSessionVm}"
+                        x:DataType="vm:ChildSessionViewModel">
+                    <Border.Styles>
+                        <Style Selector="Ellipse.status-dot">
+                            <Setter Property="Fill" Value="#9CA3AF" />
+                        </Style>
+                        <Style Selector="Ellipse.status-dot.connected">
+                            <Setter Property="Fill" Value="#16A34A" />
+                        </Style>
+                        <Style Selector="Ellipse.status-dot.connecting">
+                            <Setter Property="Fill" Value="#D97706" />
+                        </Style>
+                        <Style Selector="Ellipse.status-dot.error">
+                            <Setter Property="Fill" Value="#DC2626" />
+                        </Style>
+                        <Style Selector="Button.quick">
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            <Setter Property="Padding" Value="8,5" />
+                        </Style>
+                        <!-- Close: a plain button with a red stop mark; it turns red only on hover. -->
+                        <Style Selector="Button.quick-close PathIcon">
+                            <Setter Property="Foreground" Value="#EF4444" />
+                        </Style>
+                        <Style Selector="Button.quick-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="#26EF4444" />
+                            <Setter Property="BorderBrush" Value="#66EF4444" />
+                            <Setter Property="Foreground" Value="#F87171" />
+                        </Style>
+                        <Style Selector="Button.quick-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="#40EF4444" />
+                            <Setter Property="BorderBrush" Value="#80EF4444" />
+                            <Setter Property="Foreground" Value="#F87171" />
+                        </Style>
+                    </Border.Styles>
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <PathIcon Width="14" Height="14" Data="{StaticResource NavChildSessionIcon}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding [Nav_ChildSession], Source={x:Static loc:Loc.Instance}}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                        ToolTip.Tip="{Binding StatusMessage}">
+                                <Ellipse Classes="status-dot"
+                                         Classes.connected="{Binding IsConnected}"
+                                         Classes.connecting="{Binding IsConnecting}"
+                                         Classes.error="{Binding IsConnectionError}"
+                                         Width="8" Height="8" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ConnectionStatusText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsConnecting}" MinHeight="3" Height="3" />
+
+                        <Button Classes="quick"
+                                IsVisible="{Binding !CanDisconnect}"
+                                IsEnabled="{Binding CanConnect}"
+                                Command="{Binding StartAndViewCommand}"
+                                ToolTip.Tip="{Binding [Child_QuickStartTip], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="10" Height="10" Data="M0,0 L10,6 L0,12 Z" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [Child_QuickStart], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding CanDisconnect}">
+                            <Button Classes="quick"
+                                    Content="{Binding QuickPreviewText}"
+                                    IsEnabled="{Binding IsConnected}"
+                                    Command="{Binding TogglePreviewCommand}"
+                                    ToolTip.Tip="{Binding [Child_QuickViewTip], Source={x:Static loc:Loc.Instance}}" />
+                            <Button Grid.Column="1"
+                                    Classes="quick quick-close"
+                                    Command="{Binding DisconnectCommand}"
+                                    ToolTip.Tip="{Binding [Child_QuickCloseTip], Source={x:Static loc:Loc.Instance}}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Width="9" Height="9" VerticalAlignment="Center"
+                                              Data="M2,0 H8 A2,2 0 0 1 10,2 V8 A2,2 0 0 1 8,10 H2 A2,2 0 0 1 0,8 V2 A2,2 0 0 1 2,0 Z" />
+                                    <TextBlock Text="{Binding [Child_QuickClose], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 导航按钮 -->
+                <StackPanel Spacing="6">
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Scripts], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsScriptsSelected}"
+                            Command="{Binding SelectScriptsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavProjectsIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Scripts], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Scheduling], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsSchedulingSelected}"
+                            Command="{Binding SelectSchedulingCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavScheduleIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Scheduling], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            <Border Classes="badge"
+                                    Padding="6,1"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding PowerCountdownVm.IsActive}">
+                                <TextBlock Text="{Binding PowerCountdownVm.RemainingSeconds, StringFormat={}{0}s}" FontSize="11"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Reports], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsReportsSelected}"
+                            Command="{Binding SelectReportsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource ReportIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Reports], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Logs], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsLogsSelected}"
+                            Command="{Binding SelectLogsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavLogsIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Logs], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_ChildSession], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsChildSessionSelected}"
+                            Command="{Binding SelectChildSessionCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavChildSessionIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_ChildSession], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Emulator], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsEmulatorSelected}"
+                            Command="{Binding SelectEmulatorCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavEmulatorIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Emulator], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Notifications], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsNotificationsSelected}"
+                            Command="{Binding SelectNotificationsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavNotificationsIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Notifications], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_Settings], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsSettingsSelected}"
+                            Command="{Binding SelectSettingsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavSettingsIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_Settings], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="nav-item"
+                            AutomationProperties.Name="{Binding [Nav_About], Source={x:Static loc:Loc.Instance}}"
+                            Classes.active="{Binding IsAboutSelected}"
+                            Command="{Binding SelectAboutCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Width="16" Height="16" Data="{StaticResource NavAboutIcon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding [Nav_About], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            <Border Classes="badge"
+                                    Padding="6,1"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding AboutVm.HasUpdate}">
+                                <TextBlock Text="{Binding [Nav_NewVersionBadge], Source={x:Static loc:Loc.Instance}}" FontSize="11"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 右侧内容区与底部状态栏 -->
+        <DockPanel Grid.Column="1" LastChildFill="True">
+            <Border DockPanel.Dock="Bottom"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="16,6">
+                <!-- Left: the latest news. Right: the queue's state and next automatic run, on every page. -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <TextBlock Text="{Binding StatusBarText}" Classes="muted" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding StatusBarText}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding QueueVm.QueueStatusText}" Classes="muted" />
+                        <TextBlock Text="·" Classes="muted" />
+                        <TextBlock Text="{Binding QueueVm.ScheduleSummaryText}" Classes="muted" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Pages pad themselves, so a page's dialog overlay can dim the whole page. -->
+            <ContentControl Content="{Binding CurrentPage}" />
+        </DockPanel>
+    </Grid>
+</Window>

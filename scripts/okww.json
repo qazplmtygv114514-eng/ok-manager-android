@@ -1,0 +1,53 @@
+{
+  "id": "okww",
+  "name": "OK-WW（鸣潮自动化）",
+  "description": "鸣潮后台自动化工具，支持在隔离的 Windows 子会话中后台运行。",
+  "nameI18n": {
+    "en": "OK-WW (Wuthering Waves)",
+    "zh-Hant": "OK-WW（鳴潮自動化）"
+  },
+  "descriptionI18n": {
+    "en": "Background automation tool for Wuthering Waves. Supports Windows Child Session isolation.",
+    "zh-Hant": "鳴潮背景自動化工具，支援在隔離的 Windows 子工作階段中背景執行。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/okww.png",
+  "homepageUrl": "https://github.com/ok-oldking/ok-wuthering-waves",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1-Hi0nBcLW9dZvg3zSpENng?pwd=vjg2",
+    "quark": "https://pan.quark.cn/s/1315d900b582"
+  },
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "okww",
+      "channel": "stable",
+      "packageExtension": ".zip",
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "ok-oldking/ok-wuthering-waves",
+      "assetPattern": "ok-ww-win32-China-full-*.zip",
+      "includePrereleases": false,
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    }
+  ],
+  "installDirectory": "installed/okww",
+  "executable": "ok-ww.cmd",
+  "alternateExecutables": [
+    "ok-ww.exe"
+  ],
+  "arguments": "",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "isOkScript": true,
+  "gameWindow": {
+    "process": "Client-Win64-Shipping.exe"
+  },
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "ChildSession"
+}

@@ -1,0 +1,50 @@
+{
+  "id": "ok-onmyoji",
+  "name": "OK-Onmyoji（阴阳师自动化）",
+  "description": "阴阳师自动化战斗工具，支持在隔离的 Windows 子会话中后台运行。",
+  "nameI18n": {
+    "en": "OK-Onmyoji (Onmyoji)",
+    "zh-Hant": "OK-Onmyoji（陰陽師自動化）"
+  },
+  "descriptionI18n": {
+    "en": "Auto-battle automation tool for Onmyoji. Supports Windows Child Session isolation.",
+    "zh-Hant": "陰陽師自動化戰鬥工具，支援在隔離的 Windows 子工作階段中背景執行。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/ok-onmyoji.png",
+  "homepageUrl": "https://github.com/YunLiuZ/ok-Onmyoji",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1MpjOr3UrsMJZls4jJpexyw?pwd=ects",
+    "quark": "https://pan.quark.cn/s/6ef61947c04a"
+  },
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "ok-Onmyoji",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".exe",
+      "installerType": "Nsis"
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "YunLiuZ/ok-Onmyoji",
+      "assetPattern": "ok-Onmyoji-win32-China-setup*.exe|ok-Onmyoji-win32-Global-setup*.exe",
+      "includePrereleases": false,
+      "installerType": "Nsis"
+    }
+  ],
+  "installDirectory": "installed/ok-onmyoji",
+  "executable": "ok-Onmyoji.exe",
+  "arguments": "",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "isOkScript": true,
+  "gameWindow": {
+    "process": "onmyoji.exe"
+  },
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "ChildSession"
+}

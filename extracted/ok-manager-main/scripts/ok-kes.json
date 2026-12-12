@@ -1,0 +1,50 @@
+{
+  "id": "ok-kes",
+  "name": "OK-KES（卡厄思梦境自动化）",
+  "description": "卡厄思梦境自动化工具，包含自动出击模式和自动卡厄思模式功能，支持在隔离的 Windows 子会话中后台运行。",
+  "nameI18n": {
+    "en": "OK-KES (Chaos Zero Nightmare)",
+    "zh-Hant": "OK-KES（卡厄思夢境自動化）"
+  },
+  "descriptionI18n": {
+    "en": "Automation tool for Chaos Zero Nightmare with auto-sortie and auto-chaos modes. Supports Windows Child Session isolation.",
+    "zh-Hant": "卡厄思夢境自動化工具，包含自動出擊模式與自動卡厄思模式功能，支援在隔離的 Windows 子工作階段中背景執行。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/ok-kes.png",
+  "homepageUrl": "https://github.com/baoxin1100/ok-kes",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1NOF2fm6Rm7lGOhjJ7vMz9w?pwd=9c2u",
+    "quark": "https://pan.quark.cn/s/f8f4ec6c3abc"
+  },
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "ok-kes",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".exe",
+      "installerType": "Nsis"
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "baoxin1100/ok-kes",
+      "assetPattern": "ok-kes-win32-China-setup*.exe|ok-kes-win32-Global-setup*.exe",
+      "includePrereleases": false,
+      "installerType": "Nsis"
+    }
+  ],
+  "installDirectory": "installed/ok-kes",
+  "executable": "ok-kes.exe",
+  "arguments": "",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "isOkScript": true,
+  "gameWindow": {
+    "process": "ssr-xcent.exe"
+  },
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "ChildSession"
+}

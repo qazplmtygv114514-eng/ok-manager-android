@@ -1,0 +1,52 @@
+{
+  "id": "maapetit",
+  "name": "MaaPetit（星布谷地小助手）",
+  "description": "《星布谷地》（Petit Planet）自动化工具（MaaFramework / MXU），支持日常领奖、自动寻路、多场景自动钓鱼、常驻探索辅助与自动做菜（支持 Windows 子会话隔离）。点击启动打开图形界面配置任务，队列中自动执行当前实例的任务并在完成后退出。",
+  "nameI18n": {
+    "en": "MaaPetit (Petit Planet)",
+    "zh-Hant": "MaaPetit（星布谷地小助手）"
+  },
+  "descriptionI18n": {
+    "en": "Petit Planet automation tool (MaaFramework / MXU), covering daily tasks, 3D navigation, multi-scene fishing, resident assist, and cooking (with Windows Child Session isolation). Start opens the GUI to configure tasks; queue runs the current instance's tasks automatically and exits on completion.",
+    "zh-Hant": "《星布谷地》（Petit Planet）自動化工具（MaaFramework / MXU），支援日常領獎、自動尋路、多場景自動釣魚、常駐探索輔助與自動做菜（支援 Windows 子工作階段隔離）。點擊啟動開啟圖形介面設定任務，佇列中自動執行目前實例的任務並在完成後退出。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/maapetit.png",
+  "homepageUrl": "https://github.com/architect9331/MaaPetit",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1UoJ_oZMW7KzypoF4NKjPYw?pwd=hqbj",
+    "quark": "https://pan.quark.cn/s/a5978bf1b8af"
+  },
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "MaaPetit",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".zip",
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "architect9331/MaaPetit",
+      "assetPattern": "MaaPetit-v*-win-x86_64.zip",
+      "includePrereleases": true,
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    }
+  ],
+  "installDirectory": "installed/maapetit",
+  "executable": "MaaPetit.exe",
+  "arguments": "",
+  "queueArguments": "--autostart --quit-after-run",
+  "workingDirectory": "",
+  "outputEncoding": "utf-8",
+  "gameWindow": {
+    "process": "PetitPlanet.exe"
+  },
+  "requiresAdmin": true,
+  "supportsChildSession": true,
+  "defaultSessionMode": "ChildSession"
+}

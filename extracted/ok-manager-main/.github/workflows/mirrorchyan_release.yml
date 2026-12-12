@@ -1,0 +1,41 @@
+name: mirrorchyan_release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        default: ''
+        required: false
+
+jobs:
+  mirrorchyan:
+    if: ${{ github.repository_owner == 'ok-oldking' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: win
+            arch: x64
+            filename: 'OK-Manager-*-setup.exe'
+          # The full zip, which Mirror酱 builds its own incremental packages from; until it has one for an
+          # installed version, the app reads the changed files out of the zip with range requests. Updaters up
+          # to v0.1.42 take it too (from v0.1.33 they extract by content, and a full package lacks nothing).
+          - os: win
+            arch: ''
+            filename: 'OK-Manager-*-full.zip'
+    steps:
+      - uses: MirrorChyan/uploading-action@v1
+        with:
+          filetype: latest-release
+          filename: ${{ matrix.filename }}
+          mirrorchyan_rid: ok-manager
+          tag: ${{ inputs.tag }}
+
+          os: ${{ matrix.os }}
+          arch: ${{ matrix.arch }}
+
+          owner: ok-oldking
+          repo: ok-manager
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          upload_token: ${{ secrets.MirrorChyanUploadToken }}

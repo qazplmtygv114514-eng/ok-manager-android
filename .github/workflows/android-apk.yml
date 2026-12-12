@@ -1,0 +1,29 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/ScriptManager.Android/**'
+      - 'scripts/*.json'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Android workload
+        run: dotnet workload install android
+      - name: Restore
+        run: dotnet restore src/ScriptManager.Android/ScriptManager.Android.csproj
+      - name: Build arm64 APK
+        run: dotnet publish src/ScriptManager.Android/ScriptManager.Android.csproj -c Debug -f net10.0-android -r android-arm64 -p:AndroidPackageFormat=apk --no-restore
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ok-manager-android-arm64
+          path: src/ScriptManager.Android/bin/Debug/net10.0-android/android-arm64/publish/*.apk
+          if-no-files-found: error

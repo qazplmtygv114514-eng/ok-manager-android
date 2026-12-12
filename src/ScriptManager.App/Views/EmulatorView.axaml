@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptManager.App.ViewModels"
+             xmlns:loc="using:ScriptManager.Core.Localization"
+             x:Class="ScriptManager.App.Views.EmulatorView"
+             x:DataType="vm:EmulatorViewModel">
+
+    <ScrollViewer Padding="24,20">
+        <StackPanel Spacing="16">
+            <!-- 页头 -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding [Emulator_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
+                    <TextBlock Text="{Binding StatusMessage}" Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Content="{Binding [Emulator_ScanRefresh], Source={x:Static loc:Loc.Instance}}"
+                            Classes="accent"
+                            Command="{Binding RefreshCommand}"
+                            IsEnabled="{Binding CanRefresh}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 模拟器启动设置 -->
+            <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Emulator_AutoHideWindow], Source={x:Static loc:Loc.Instance}}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding [Emulator_AutoHideWindowDesc], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{Binding [Emulator_AutoHideWindow], Source={x:Static loc:Loc.Instance}}"
+                                  IsChecked="{Binding AutoHideEmulatorWindow}" />
+                </Grid>
+            </Border>
+
+            <!-- 模拟器实例列表 -->
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding [Emulator_InstancesTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+
+                    <TextBlock Text="{Binding [Emulator_EmptyHint], Source={x:Static loc:Loc.Instance}}"
+                               Classes="muted"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ShowEmptyInstancesHint}" />
+
+                    <ItemsControl ItemsSource="{Binding Instances}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:EmulatorInstanceItemViewModel">
+                                <Border Padding="14,12"
+                                        Margin="0,6,0,0"
+                                        CornerRadius="8"
+                                        BorderThickness="1"
+                                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                                <Border Classes="badge" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding IndexBadge}" FontSize="11" />
+                                                </Border>
+                                                <Border Classes="badge" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding BrandName}" FontSize="11" />
+                                                </Border>
+                                                <Border Classes="badge" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" />
+                                                </Border>
+                                            </StackPanel>
+
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <TextBlock Classes="muted">
+                                                    <Run Text="ADB: " />
+                                                    <Run Text="{Binding AdbAddress}" />
+                                                </TextBlock>
+                                                <TextBlock Classes="muted" IsVisible="{Binding HasResolution}">
+                                                    <Run Text="{Binding [Emulator_ResolutionPrefix], Source={x:Static loc:Loc.Instance}}" />
+                                                    <Run Text="{Binding ResolutionText}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <TextBlock Text="{Binding ErrorMessage}"
+                                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       IsVisible="{Binding HasErrorMessage}" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button Content="{Binding [Common_Start], Source={x:Static loc:Loc.Instance}}"
+                                                    Classes="accent"
+                                                    Command="{Binding StartCommand}"
+                                                    IsEnabled="{Binding CanStart}" />
+                                            <Button Content="{Binding [Common_Stop], Source={x:Static loc:Loc.Instance}}"
+                                                    Command="{Binding StopCommand}"
+                                                    IsEnabled="{Binding CanStop}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

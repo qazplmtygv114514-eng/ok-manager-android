@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptManager.App.ViewModels"
+             xmlns:loc="using:ScriptManager.Core.Localization"
+             x:Class="ScriptManager.App.Views.ChildSessionView"
+             x:DataType="vm:ChildSessionViewModel">
+
+    <ScrollViewer Padding="24,20">
+        <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding [Child_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
+                    <TextBlock Text="{Binding StatusMessage}" Classes="muted" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Content="{Binding [Child_CheckEnv], Source={x:Static loc:Loc.Instance}}" Command="{Binding CheckEnvironmentCommand}" />
+                    <!-- Repair is the main action only while a check fails. -->
+                    <Button Content="{Binding [Child_RepairEnv], Source={x:Static loc:Loc.Instance}}"
+                            Classes.accent="{Binding !IsEnvironmentReady}"
+                            Command="{Binding RepairEnvironmentCommand}"
+                            IsEnabled="{Binding IsSystemVersionSupported}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 环境检测卡片 -->
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding [Child_EnvCardTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+
+                    <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding [Child_LabelSystemVersion], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SystemVersionDisplay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding [Child_Label64Bit], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IsWindows64BitDisplay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding [Child_LabelWts], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding IsChildSessionsEnabledDisplay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding [Child_LabelRdpHardwareGpu], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding IsRdpHardwareGpuEnabledDisplay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{Binding [Child_LabelTermService], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TermServiceStatus}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="{Binding [Child_LabelScheduleService], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ScheduleServiceStatus}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="{Binding [Child_LabelActiveSession], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding ActiveSessionDisplay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="7" Grid.Column="0" Text="{Binding [Child_LabelAgentPipe], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                        <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding IsAgentConnectedDisplay}" FontWeight="SemiBold" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Diagnostics}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="muted" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- 本地回环 RDP 会话控制 -->
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{Binding [Child_RdpCardTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+
+                    <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding [Child_LabelConnectionState], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" Classes="muted" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ConnectionStatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding [Child_LabelResolution], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" Classes="muted" />
+                        <ComboBox Grid.Row="1" Grid.Column="1"
+                                  Width="240"
+                                  ItemsSource="{Binding ResolutionPresets}"
+                                  SelectedItem="{Binding SelectedResolution}"
+                                  IsEnabled="{Binding CanConnect}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                   Text="{Binding [Child_Res720pWarning], Source={x:Static loc:Loc.Instance}}"
+                                   IsVisible="{Binding IsLowResolutionSelected}"
+                                   Foreground="#D97706"
+                                   TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding [Child_LabelFrameRate], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" Classes="muted" />
+                        <ComboBox Grid.Row="3" Grid.Column="1"
+                                  Width="240"
+                                  ItemsSource="{Binding FrameRateOptions}"
+                                  SelectedItem="{Binding SelectedFrameRate}" />
+                        <TextBlock Grid.Row="4" Grid.Column="1"
+                                   Text="{Binding [Child_FrameRateHint], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted"
+                                   TextWrapping="Wrap" />
+
+                        <StackPanel Grid.Row="5" Grid.Column="1" Spacing="4">
+                            <CheckBox Content="{Binding [Child_DirectViewOption], Source={x:Static loc:Loc.Instance}}"
+                                      ToolTip.Tip="{Binding [Child_PreviewDirectViewTip], Source={x:Static loc:Loc.Instance}}"
+                                      IsChecked="{Binding DirectView}" />
+                            <CheckBox Content="{Binding [Child_ShowFpsOption], Source={x:Static loc:Loc.Instance}}"
+                                      IsChecked="{Binding ShowFps}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" Margin="0,4,0,0">
+                        <Button Content="{Binding [Child_ConnectBtn], Source={x:Static loc:Loc.Instance}}"
+                                Classes="accent"
+                                Command="{Binding ConnectCommand}"
+                                IsEnabled="{Binding CanConnect}" />
+                        <Button Content="{Binding [Child_DisconnectBtn], Source={x:Static loc:Loc.Instance}}"
+                                Command="{Binding DisconnectCommand}"
+                                IsEnabled="{Binding CanDisconnect}" />
+                        <Button Content="{Binding PreviewButtonText}"
+                                Command="{Binding TogglePreviewCommand}"
+                                IsEnabled="{Binding IsConnected}" />
+                        <Button Content="{Binding [Child_LogoffOtherSessionsBtn], Source={x:Static loc:Loc.Instance}}"
+                                Command="{Binding LogoffOtherSessionsCommand}" />
+                    </WrapPanel>
+
+                    <StackPanel Spacing="6" IsVisible="{Binding IsBlankPasswordRemoteLogonAllowed}">
+                        <TextBlock Text="{Binding [Child_BlankPasswordAllowedNotice], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted" TextWrapping="Wrap" />
+                        <Button Content="{Binding [Child_BlankPasswordRestoreBtn], Source={x:Static loc:Loc.Instance}}"
+                                Command="{Binding RestoreBlankPasswordRestrictionCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 子会话中不启动的计划任务 -->
+            <Border Classes="card">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding [Settings_LogonTasksTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_LogonTasksDesc], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding LogonTasks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LogonTaskItem">
+                                <CheckBox IsChecked="{Binding IsBlocked}">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding LogonTasksStatus}"
+                               IsVisible="{Binding LogonTasksStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptManager.App.ViewModels"
+             xmlns:loc="using:ScriptManager.Core.Localization"
+             x:Class="ScriptManager.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <ScrollViewer Padding="24,20">
+        <StackPanel Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding [Settings_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
+                <TextBlock Text="{Binding [Settings_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+            </StackPanel>
+
+            <!-- 界面语言 -->
+            <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Settings_LanguageTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_LanguageSubtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              Width="180"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding Languages}"
+                              SelectedItem="{Binding SelectedLanguage}" />
+                </Grid>
+            </Border>
+
+            <!-- 界面主题 -->
+            <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Settings_ThemeTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_ThemeSubtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              Width="180"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding Themes}"
+                              SelectedItem="{Binding SelectedTheme}" />
+                </Grid>
+            </Border>
+
+            <!-- 运行报告 -->
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding [Settings_RunReportTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                            <TextBlock Text="{Binding [Settings_RunReportDesc], Source={x:Static loc:Loc.Instance}}"
+                                       Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{Binding [Settings_RunReportTitle], Source={x:Static loc:Loc.Instance}}"
+                                      IsChecked="{Binding RunReportEnabled}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" IsEnabled="{Binding RunReportEnabled}">
+                        <TextBlock Text="{Binding [Settings_ScreenshotInterval], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="120" ItemsSource="{Binding ReportIntervals}" SelectedItem="{Binding SelectedReportInterval}" />
+                        <TextBlock Grid.Column="2" Text="{Binding [Settings_StuckThreshold], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <ComboBox Grid.Column="3" Width="120" ItemsSource="{Binding StuckMinuteOptions}" SelectedItem="{Binding SelectedStuckMinutes}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 每日刷新时间 -->
+            <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Settings_DailyResetTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_DailyResetDesc], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              Width="120"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding DailyResetHourOptions}"
+                              SelectedItem="{Binding SelectedDailyResetHour}" />
+                </Grid>
+            </Border>
+
+            <!-- 游戏显卡 -->
+            <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [Settings_GameGpuTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_GameGpuDesc], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding GameGpuStatus}"
+                                   IsVisible="{Binding GameGpuStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              Width="240"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding GameGpuOptions}"
+                              SelectedItem="{Binding SelectedGameGpu}" />
+                </Grid>
+            </Border>
+
+            <!-- Mirror酱 CDK -->
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding [Settings_CdkTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                        <TextBlock Text="{Binding [Settings_CdkDesc], Source={x:Static loc:Loc.Instance}}"
+                                   Classes="muted" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <TextBox Text="{Binding CdkInput}"
+                             PlaceholderText="{Binding [Scripts_CdkPlaceholder], Source={x:Static loc:Loc.Instance}}"
+                             PasswordChar="●"
+                             RevealPassword="{Binding #ShowCdk.IsChecked}"
+                             IsEnabled="{Binding !IsValidatingCdk}" />
+
+                    <Border IsVisible="{Binding CdkError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Background="#33DC2626" CornerRadius="6" Padding="10,6">
+                        <TextBlock Text="{Binding CdkError}" FontSize="12" TextWrapping="Wrap" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                            <CheckBox x:Name="ShowCdk" Content="{Binding [Scripts_ShowCdk], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Text="{Binding CdkStatus}" Classes="muted" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="{Binding [Common_Clear], Source={x:Static loc:Loc.Instance}}" Command="{Binding ClearCdkCommand}" />
+                            <Button Content="{Binding [Common_Save], Source={x:Static loc:Loc.Instance}}" Classes="accent" Command="{Binding SaveCdkCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Button Content="{Binding [Scripts_GetCdkLink], Source={x:Static loc:Loc.Instance}}"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                            Command="{Binding OpenMirrorChyanSiteCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

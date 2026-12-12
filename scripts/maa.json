@@ -1,0 +1,51 @@
+{
+  "id": "maa",
+  "name": "MAA（明日方舟助手）",
+  "description": "明日方舟自动化助手。点击启动打开图形界面配置任务，队列中按顺序无人值守运行所选模拟器实例或明日方舟 PC 端（支持 Windows 子会话隔离），完成后自动退出。",
+  "nameI18n": {
+    "en": "MAA (Arknights Assistant)",
+    "zh-Hant": "MAA（明日方舟助手）"
+  },
+  "descriptionI18n": {
+    "en": "Arknights automation assistant. Start opens the GUI to configure tasks; queue runs the selected emulator instances or the Arknights PC client (with Windows Child Session isolation) unattended, in order, and exits on completion.",
+    "zh-Hant": "明日方舟自動化助手。點擊啟動開啟圖形介面設定任務，佇列中依序無人值守執行所選模擬器執行個體或明日方舟 PC 端（支援 Windows 子工作階段隔離），完成後自動退出。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/maa.png",
+  "homepageUrl": "https://github.com/MaaAssistantArknights/MaaAssistantArknights",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1vZWMDuip4VBIOnixttwIww?pwd=syqh",
+    "quark": "https://pan.quark.cn/s/b389ecf85597"
+  },
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "MAA",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".zip",
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "MaaAssistantArknights/MaaAssistantArknights",
+      "assetPattern": "MAA-v*-win-x64.zip|MAA-*-win-x64.7z|*.zip",
+      "includePrereleases": false,
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    }
+  ],
+  "installDirectory": "installed/maa",
+  "executable": "MAA.exe",
+  "arguments": "",
+  "workingDirectory": "",
+  "appAdapter": "Maa",
+  "requiresAdmin": false,
+  "supportsDesktop": true,
+  "supportsChildSession": true,
+  "supportsEmulator": true,
+  "desktopTargetEnabledByDefault": false,
+  "defaultSessionMode": "ChildSession"
+}

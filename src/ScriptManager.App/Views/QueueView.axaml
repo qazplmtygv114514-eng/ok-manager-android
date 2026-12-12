@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptManager.App.ViewModels"
+             xmlns:loc="using:ScriptManager.Core.Localization"
+             x:Class="ScriptManager.App.Views.QueueView"
+             x:DataType="vm:QueueViewModel">
+
+    <!-- The run queue: the main action of the project page. Which projects run is set by each card's switch. -->
+    <Border Classes="card queue-hero" Padding="20,16">
+        <StackPanel Spacing="10">
+            <!-- 左侧：队列概况与定时；右侧：开始 / 停止队列 -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{Binding [Queue_Title], Source={x:Static loc:Loc.Instance}}" Classes="section-title" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding QueuedCountText}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding QueueStatusText}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding ShowQueueStatus}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="&#x25F7;" FontSize="13" Opacity="0.72" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ScheduleSummaryText}" Classes="muted"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <Button Classes="link" FontSize="12"
+                                Content="{Binding [Queue_EditSchedule], Source={x:Static loc:Loc.Instance}}"
+                                Command="{Binding OpenSchedulingCommand}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- UniformGrid: the child session button and the start/stop button are always the same size
+                     (hidden children take no cell). -->
+                <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Button Classes="queue-start"
+                            HorizontalAlignment="Stretch"
+                            Command="{Binding ChildSession.ShowPreviewCommand, FallbackValue={x:Null}}"
+                            IsVisible="{Binding ChildSession.IsConnected, FallbackValue=False}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="{Binding [Queue_ViewChildSessionTip], Source={x:Static loc:Loc.Instance}}">
+                        <TextBlock Text="{Binding [Queue_ViewChildSession], Source={x:Static loc:Loc.Instance}}" />
+                    </Button>
+                    <Panel VerticalAlignment="Center">
+                        <Button Classes="accent queue-start"
+                                HorizontalAlignment="Stretch"
+                                Command="{Binding StartQueueCommand}"
+                                IsEnabled="{Binding CanStartQueue}"
+                                IsVisible="{Binding !IsQueueRunning}"
+                                ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="{Binding StartButtonTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="&#x25B6;" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [Queue_StartBtn], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="danger queue-start"
+                                HorizontalAlignment="Stretch"
+                                Command="{Binding StopQueueCommand}"
+                                IsEnabled="{Binding CanStopQueue}"
+                                IsVisible="{Binding IsQueueRunning}"
+                                ToolTip.Tip="{Binding [Queue_StopTip], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="&#x25A0;" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StopButtonText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Panel>
+                </UniformGrid>
+            </Grid>
+
+            <Border IsVisible="{Binding Countdown.IsActive}"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="12,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="{Binding Countdown.Text}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Content="{Binding Countdown.RunNowText}" Command="{Binding Countdown.RunNowCommand}" />
+                        <Button Classes="accent" Content="{Binding [Common_Cancel], Source={x:Static loc:Loc.Instance}}"
+                                Command="{Binding Countdown.CancelCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,48 @@
+{
+  "id": "maafgo",
+  "name": "MaaFgo（命运-冠位指定 小助手）",
+  "description": "Fate/Grand Order 自动化工具（MaaFramework / MXU）。点击启动打开图形界面配置模拟器与任务，队列中自动执行当前实例的任务并在完成后退出。",
+  "nameI18n": {
+    "en": "MaaFgo (Fate/Grand Order)",
+    "zh-Hant": "MaaFgo（命運-冠位指定 小助手）"
+  },
+  "descriptionI18n": {
+    "en": "Fate/Grand Order automation tool (MaaFramework / MXU). Start opens the GUI to configure the emulator and tasks; queue runs the current instance's tasks automatically and exits on completion.",
+    "zh-Hant": "Fate/Grand Order 自動化工具（MaaFramework / MXU）。點擊啟動開啟圖形介面設定模擬器與任務，佇列中自動執行目前實例的任務並在完成後退出。"
+  },
+  "category": "游戏自动化",
+  "icon": "icons/maafgo.png",
+  "homepageUrl": "https://github.com/xlxyvergil/MaaFgo",
+  "shareLinks": {
+    "baidu": "https://pan.baidu.com/s/1nFH19wD-86yfyHYdSTKXsg?pwd=5ya9",
+    "quark": "https://pan.quark.cn/s/9f1f141aadde"
+  },
+  "sources": [
+    {
+      "type": "MirrorChyan",
+      "resourceId": "MaaFgo",
+      "channel": "stable",
+      "os": "win",
+      "arch": "x86_64",
+      "packageExtension": ".zip",
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    },
+    {
+      "type": "GitHubRelease",
+      "repo": "xlxyvergil/MaaFgo",
+      "assetPattern": "MaaFgo-win-x86_64-v*-MXU.zip",
+      "includePrereleases": false,
+      "installerType": "Archive",
+      "stripTopLevelDirectory": true
+    }
+  ],
+  "installDirectory": "installed/maafgo",
+  "executable": "MaaFgo.exe",
+  "arguments": "",
+  "queueArguments": "--autostart --quit-after-run",
+  "workingDirectory": "",
+  "requiresAdmin": false,
+  "supportsChildSession": false,
+  "defaultSessionMode": "MainDesktop"
+}

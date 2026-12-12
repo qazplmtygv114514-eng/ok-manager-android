@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptManager.App.ViewModels"
+             xmlns:loc="using:ScriptManager.Core.Localization"
+             x:Class="ScriptManager.App.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+
+    <ScrollViewer Padding="24,20">
+        <StackPanel Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding [About_Title], Source={x:Static loc:Loc.Instance}}" Classes="page-title" />
+                <TextBlock Text="{Binding [About_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+            </StackPanel>
+
+            <!-- 应用、版本与更新 -->
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding [App_Name], Source={x:Static loc:Loc.Instance}}" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding [App_Subtitle], Source={x:Static loc:Loc.Instance}}" Classes="muted" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                                <TextBlock Text="{Binding [About_Version], Source={x:Static loc:Loc.Instance}}" Classes="muted" />
+                                <SelectableTextBlock Text="{Binding VersionText}" FontSize="12" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Content="{Binding [Settings_CheckUpdate], Source={x:Static loc:Loc.Instance}}" Command="{Binding CheckAppUpdateCommand}" />
+                            <Button Content="{Binding [Settings_UpdateAndRestart], Source={x:Static loc:Loc.Instance}}"
+                                    Classes="accent"
+                                    IsVisible="{Binding HasUpdate}"
+                                    Command="{Binding InstallAppUpdateCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding HasUpdate}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding UpdateTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="{Binding [Settings_ViewReleasePage], Source={x:Static loc:Loc.Instance}}"
+                                    Padding="0"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                    Command="{Binding OpenReleasePageCommand}" />
+                        </Grid>
+                        <Border BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="12,8">
+                            <ScrollViewer MaxHeight="220">
+                                <SelectableTextBlock Text="{Binding UpdateNotes}" TextWrapping="Wrap" LineHeight="22" />
+                            </ScrollViewer>
+                        </Border>
+                    </StackPanel>
+
+                    <ProgressBar Minimum="0" Maximum="100"
+                                 Value="{Binding UpdateProgress}"
+                                 IsVisible="{Binding IsUpdating}" />
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Text="{Binding UpdateStatus}" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCheckAppUpdate}"
+                                      OnContent="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}"
+                                      OffContent="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}"
+                                      AutomationProperties.Name="{Binding [Settings_AutoCheckUpdate], Source={x:Static loc:Loc.Instance}}"
+                                      MinWidth="0" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 链接 -->
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding [About_LinksTitle], Source={x:Static loc:Loc.Instance}}" Classes="section-title" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.WebsiteUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.WebsiteUrl}"
+                                AutomationProperties.Name="{Binding [About_Website], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource GlobeIcon}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_Website], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.CommunityUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.CommunityUrl}"
+                                AutomationProperties.Name="{Binding [About_Community], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource ChatIcon}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_Community], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.GitHubUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.GitHubUrl}"
+                                AutomationProperties.Name="{Binding [About_GitHub], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource GitHubMark}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_GitHub], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding OpenLinkCommand}"
+                                CommandParameter="{x:Static vm:AboutViewModel.SponsorUrl}"
+                                ToolTip.Tip="{x:Static vm:AboutViewModel.SponsorUrl}"
+                                AutomationProperties.Name="{Binding [About_Sponsor], Source={x:Static loc:Loc.Instance}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16" Height="16" Data="{StaticResource HeartIcon}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding [About_Sponsor], Source={x:Static loc:Loc.Instance}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
