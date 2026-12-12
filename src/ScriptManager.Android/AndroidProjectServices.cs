@@ -22,7 +22,7 @@ public sealed class AndroidProjectStore
     public AndroidProjectStore(string? rootDirectory = null)
     {
         var root = rootDirectory ?? Path.Combine(
-            Android.App.Application.Context.FilesDir?.AbsolutePath
+            global::Android.App.Application.Context.FilesDir?.AbsolutePath
                 ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "OKManager");
         Directory.CreateDirectory(root);
