@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -39,3 +39,12 @@ jobs:
           name: ok-manager-android-arm64
           path: src/ScriptManager.Android/bin/Debug/net10.0-android/android-arm64/publish/*.apk
           if-no-files-found: error
+      - name: Publish direct APK download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Android APK build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          files: src/ScriptManager.Android/bin/Debug/net10.0-android/android-arm64/publish/*.apk
