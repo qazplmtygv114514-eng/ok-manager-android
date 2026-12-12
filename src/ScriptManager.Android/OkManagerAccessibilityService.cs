@@ -2,6 +2,7 @@ using Android.AccessibilityServices;
 using Android.App;
 using Android.Content;
 using Android.Views.Accessibility;
+using System.Runtime.Versioning;
 
 namespace ScriptManager.Android;
 
@@ -71,6 +72,7 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
         return DispatchPath(path, durationMs);
     }
 
+    [SupportedOSPlatform("android24.0")]
     private bool DispatchPath(global::Android.Graphics.Path path, long durationMs)
     {
         var builder = new GestureDescription.Builder();
