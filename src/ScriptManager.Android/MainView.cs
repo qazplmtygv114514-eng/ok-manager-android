@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Button = Avalonia.Controls.Button;
+using Orientation = Avalonia.Layout.Orientation;
 
 namespace ScriptManager.Android;
 
@@ -42,7 +43,7 @@ public sealed class MainView : UserControl
     {
         Background = new SolidColorBrush(Color.Parse("#0B1020"));
         _downloadDirectory = Path.Combine(
-            Android.App.Application.Context.FilesDir?.AbsolutePath ?? Android.App.Application.Context.CacheDir!.AbsolutePath,
+            global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? Android.App.Application.Context.CacheDir!.AbsolutePath,
             "downloads");
         _fileLibrary = new AndroidFileLibrary(_downloadDirectory);
         _downloadQueue = new AndroidDownloadQueue(_downloadDirectory);
@@ -417,8 +418,8 @@ public sealed class MainView : UserControl
         if (!Uri.TryCreate(_selectedHomepage, UriKind.Absolute, out var uri)) return;
         try
         {
-            var intent = new Android.Content.Intent(Android.Content.Intent.ActionView, Android.Net.Uri.Parse(uri.ToString()));
-            intent.AddFlags(Android.Content.ActivityFlags.NewTask);
+            var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionView, global::Android.Net.Uri.Parse(uri.ToString()));
+            intent.AddFlags(global::Android.Content.ActivityFlags.NewTask);
             Android.App.Application.Context.StartActivity(intent);
         }
         catch { _detailCompatibility.Text = "无法打开项目主页，请检查设备是否有可用浏览器。"; }
