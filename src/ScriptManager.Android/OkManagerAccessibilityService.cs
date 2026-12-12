@@ -15,6 +15,7 @@ namespace ScriptManager.Android;
 public sealed class OkManagerAccessibilityService : AccessibilityService
 {
     public static OkManagerAccessibilityService? Current { get; private set; }
+    public static event Action<bool>? ConnectionChanged;
 
     public event Action<AccessibilityEvent>? AccessibilityEventReceived;
 
@@ -22,6 +23,7 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
     {
         base.OnServiceConnected();
         Current = this;
+        ConnectionChanged?.Invoke(true);
     }
 
     public override void OnAccessibilityEvent(AccessibilityEvent? e)
@@ -37,12 +39,17 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
     protected override void OnDestroy()
     {
         if (ReferenceEquals(Current, this))
+        {
             Current = null;
+            ConnectionChanged?.Invoke(false);
+        }
         base.OnDestroy();
     }
 
     public bool Tap(float x, float y, long durationMs = 80)
     {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(24))
+            return false;
         if (durationMs < 1 || durationMs > 1000)
             throw new ArgumentOutOfRangeException(nameof(durationMs));
 
@@ -56,6 +63,8 @@ public sealed class OkManagerAccessibilityService : AccessibilityService
 
     public bool Swipe(float startX, float startY, float endX, float endY, long durationMs = 350)
     {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(24))
+            return false;
         if (durationMs < 50 || durationMs > 10000)
             throw new ArgumentOutOfRangeException(nameof(durationMs));
 
