@@ -29,6 +29,7 @@ public sealed class MainView : UserControl
     private readonly AndroidGitHubReleaseService _releaseService = new();
     private readonly AndroidDownloadQueue _downloadQueue;
     private readonly AndroidFileLibrary _fileLibrary;
+    private readonly AndroidApkInstaller _apkInstaller = new();
     private readonly string _downloadDirectory;
     private readonly Button _libraryToggle = new() { Content = "下载库", HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _accessibilityButton = new() { Content = "开启辅助功能", HorizontalAlignment = HorizontalAlignment.Left };
@@ -274,6 +275,28 @@ public sealed class MainView : UserControl
                         _downloadStatus.Text = $"删除失败：{ex.Message}";
                     }
                 };
+                if (Path.GetExtension(file.FileName).Equals(".apk", StringComparison.OrdinalIgnoreCase))
+                {
+                    var install = new Button { Content = "交给 Android 安装器", HorizontalAlignment = HorizontalAlignment.Left };
+                    install.Click += async (_, _) =>
+                    {
+                        install.IsEnabled = false;
+                        try
+                        {
+                            await _apkInstaller.InstallAsync(file.FullPath);
+                        }
+                        catch (Exception ex)
+                        {
+                            _downloadStatus.Text = $"无法启动系统安装器：{ex.Message}";
+                        }
+                        finally
+                        {
+                            install.IsEnabled = true;
+                        }
+                    };
+                    panel.Children.Add(install);
+                }
+
                 panel.Children.Add(delete);
                 card.Child = panel;
                 _list.Children.Add(card);
