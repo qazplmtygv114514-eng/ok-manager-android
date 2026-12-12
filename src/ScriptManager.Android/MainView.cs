@@ -379,7 +379,10 @@ public sealed class MainView : UserControl
                 var size = _selectedAsset.SizeBytes > 0
                     ? $" · {(_selectedAsset.SizeBytes / 1024d / 1024d):F1} MB"
                     : "";
-                _downloadStatus.Text = $"最新版本：{_selectedAsset.Version}\n文件：{_selectedAsset.AssetName}{size}\n下载仅保存到应用私有文件库，不会自动安装或执行。";
+                var platformWarning = _selectedCapability?.CanRunOnDevice == true
+                    ? "检测到安卓平台声明；安装前仍需核对 APK 签名和系统兼容性。"
+                    : "注意：该项目没有安卓运行声明，下载内容可能是 Windows 版本，不能在手机本机执行。";
+                _downloadStatus.Text = $"最新版本：{_selectedAsset.Version}\n文件：{_selectedAsset.AssetName}{size}\n{platformWarning}\n下载仅保存到应用私有文件库，不会自动安装或执行。";
                 _downloadAsset.IsEnabled = true;
                 return;
             }
