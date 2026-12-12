@@ -64,6 +64,8 @@ public sealed class MainView : UserControl
         header.Children.Add(_accessibilityButton);
         _accessibilityButton.Click += (_, _) => OpenAccessibilitySettings();
         AttachedToVisualTree += (_, _) => UpdateAccessibilityStatus();
+        DetachedFromVisualTree += (_, _) => OkManagerAccessibilityService.ConnectionChanged -= OnAccessibilityConnectionChanged;
+        OkManagerAccessibilityService.ConnectionChanged += OnAccessibilityConnectionChanged;
         _libraryToggle.Click += async (_, _) =>
         {
             _showLibrary = !_showLibrary;
@@ -460,12 +462,7 @@ public sealed class MainView : UserControl
 
     private void OpenAccessibilitySettings()
     {
-        if (OkManagerAccessibilityService.Current is not null)
-        {
-            UpdateAccessibilityStatus();
-            return;
-        }
-
+        UpdateAccessibilityStatus();
         try
         {
             var intent = new global::Android.Content.Intent(global::Android.Provider.Settings.ActionAccessibilitySettings);
@@ -482,10 +479,15 @@ public sealed class MainView : UserControl
     private void UpdateAccessibilityStatus()
     {
         var enabled = OkManagerAccessibilityService.Current is not null;
-        _accessibilityButton.Content = enabled ? "辅助功能已连接" : "开启辅助功能";
+        _accessibilityButton.Content = "辅助功能设置";
         _accessibilityStatus.Text = enabled
             ? "辅助功能服务已连接。自动化操作仍需由用户明确发起。"
             : "辅助功能默认关闭；启用需要你在 Android 系统设置中明确授权。";
+    }
+
+    private void OnAccessibilityConnectionChanged(bool connected)
+    {
+        Dispatcher.UIThread.Post(UpdateAccessibilityStatus);
     }
 
     private void OpenHomepage()
