@@ -22,7 +22,8 @@ public sealed class AndroidProjectStore
     public AndroidProjectStore(string? rootDirectory = null)
     {
         var root = rootDirectory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Android.App.Application.Context.FilesDir?.AbsolutePath
+                ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "OKManager");
         Directory.CreateDirectory(root);
         _statePath = Path.Combine(root, "android-projects.json");
@@ -170,15 +171,18 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
     private readonly HttpClient _httpClient;
     private readonly string _downloadDirectory;
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _active = new();
+    private readonly CancellationTokenSource _shutdown = new();
     private readonly Task _worker;
-    private bool _disposed;
+    private readonly bool _ownsHttpClient;
+    private volatile bool _disposed;
 
-    public event EventHandler<AndroidDownloadProgress>? ProgressChanged;
+    public event Action<AndroidDownloadProgress>? ProgressChanged;
 
     public AndroidDownloadQueue(string downloadDirectory, HttpClient? httpClient = null)
     {
         _downloadDirectory = Path.GetFullPath(downloadDirectory);
         Directory.CreateDirectory(_downloadDirectory);
+        _ownsHttpClient = httpClient is null;
         _httpClient = httpClient ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         _worker = Task.Run(ProcessQueueAsync);
     }
@@ -202,10 +206,12 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
 
     private async Task ProcessQueueAsync()
     {
-        await foreach (var item in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
+        try
         {
-            var request = item.Request;
-            using var cancellation = new CancellationTokenSource();
+            await foreach (var item in _queue.Reader.ReadAllAsync(_shutdown.Token).ConfigureAwait(false))
+            {
+                var request = item.Request;
+                using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
             if (!_active.TryAdd(request.ProjectId, cancellation))
             {
                 Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Failed, 0, null,
@@ -225,10 +231,15 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
             {
                 Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Failed, 0, null, ex.Message));
             }
-            finally
-            {
-                _active.TryRemove(request.ProjectId, out _);
+                finally
+                {
+                    _active.TryRemove(request.ProjectId, out _);
+                }
             }
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+            // Application shutdown cancels the active transfer and leaves queued work unstarted.
         }
     }
 
@@ -240,6 +251,8 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
         using var response = await _httpClient.GetAsync(
             request.DownloadUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
+        if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("下载重定向到非 HTTPS 地址，已拒绝该文件。");
 
         var total = response.Content.Headers.ContentLength;
         Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Downloading, 0, total));
@@ -303,7 +316,7 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
     }
 
     private void Publish(AndroidDownloadProgress progress) =>
-        ProgressChanged?.Invoke(this, progress);
+        ProgressChanged?.Invoke(progress);
 
     public async ValueTask DisposeAsync()
     {
@@ -311,12 +324,13 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
             return;
         _disposed = true;
         _queue.Writer.TryComplete();
+        _shutdown.Cancel();
         foreach (var cancellation in _active.Values)
             cancellation.Cancel();
         await _worker.ConfigureAwait(false);
-        _httpClient.Dispose();
-        foreach (var cancellation in _active.Values)
-            cancellation.Dispose();
+        if (_ownsHttpClient)
+            _httpClient.Dispose();
+        _shutdown.Dispose();
     }
 
     private sealed record WorkItem(AndroidDownloadRequest Request);
