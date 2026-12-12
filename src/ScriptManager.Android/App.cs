@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 
 namespace ScriptManager.Android;
 
-public sealed class App : Application
+public sealed class App : Avalonia.Application
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
