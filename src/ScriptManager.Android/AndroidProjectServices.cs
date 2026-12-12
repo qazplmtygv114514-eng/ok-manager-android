@@ -262,6 +262,8 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
         var destination = Path.Combine(_downloadDirectory, request.DestinationFileName);
         var temporary = destination + ".download";
 
+        try
+        {
         using var response = await _httpClient.GetAsync(
             request.DownloadUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
@@ -304,6 +306,20 @@ public sealed class AndroidDownloadQueue : IAsyncDisposable
         File.Move(temporary, destination, true);
         var fileLength = new FileInfo(destination).Length;
         Publish(new AndroidDownloadProgress(request.ProjectId, AndroidDownloadState.Completed, fileLength, fileLength));
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+            catch
+            {
+                // Best-effort cleanup; the library hides temporary download files.
+            }
+            throw;
+        }
     }
 
     private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellationToken)
