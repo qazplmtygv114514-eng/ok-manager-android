@@ -5,7 +5,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform;
 
 namespace ScriptManager.Android;
 
@@ -91,28 +90,53 @@ public sealed class MainView : UserControl
                 var id = GetString(json, "id");
                 var name = GetString(json, "name");
                 if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name)) continue;
-                _all.Add(new ScriptEntry(id, name, GetString(json, "description"), GetString(json, "category"), GetString(json, "homepageUrl"), json.TryGetProperty("sources", out var sources) && sources.ValueKind == JsonValueKind.Array ? sources.GetArrayLength() : 0));
+                var capability = AndroidProjectCompatibility.Analyze(json);
+                var sourceCount = json.TryGetProperty("sources", out var sources) && sources.ValueKind == JsonValueKind.Array ? sources.GetArrayLength() : 0;
+                _all.Add(new ScriptEntry(id, name, GetString(json, "description"), GetString(json, "category"),
+                    GetString(json, "homepageUrl"), sourceCount, capability));
             }
             catch { /* A malformed catalog entry must not prevent the app from opening. */ }
         }
     }
 
-    private static string GetString(JsonElement element, string property) => element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+    private static string GetString(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? "" : "";
 
     private void RenderList()
     {
         _list.Children.Clear();
         var query = _search.Text?.Trim() ?? "";
-        var entries = _all.Where(x => (_category == "全部" || x.Category == _category) && (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || x.Description.Contains(query, StringComparison.OrdinalIgnoreCase))).OrderBy(x => x.Name).ToList();
-        _count.Text = $"已收录 {entries.Count} / {_all.Count} 个项目";
+        var entries = _all.Where(x =>
+            (_category == "全部" || x.Category == _category) &&
+            (query.Length == 0 || x.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             x.Description.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(x => x.Name).ToList();
+
+        var runnable = _all.Count(x => x.Capability.CanRunOnDevice);
+        _count.Text = $"已收录 {_all.Count} 个项目 · 安卓可运行声明 {runnable} 个";
         foreach (var entry in entries)
         {
-            var card = new Border { Background = new SolidColorBrush(Color.Parse("#141E34")), BorderBrush = new SolidColorBrush(Color.Parse("#293754")), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(14) };
+            var card = new Border
+            {
+                Background = new SolidColorBrush(Color.Parse("#141E34")),
+                BorderBrush = new SolidColorBrush(Color.Parse("#293754")),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(14)
+            };
             var stack = new StackPanel { Spacing = 6 };
             stack.Children.Add(new TextBlock { Text = entry.Name, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White });
             stack.Children.Add(new TextBlock { Text = entry.Description, FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#AAB5CE")), TextWrapping = TextWrapping.Wrap, MaxHeight = 52 });
             var row = new DockPanel();
-            row.Children.Add(new TextBlock { Text = $"{entry.Category}  ·  {entry.SourceCount} 个下载源", FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#8190AE")), VerticalAlignment = VerticalAlignment.Center });
+            var status = new TextBlock
+            {
+                Text = entry.Capability.Label,
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.Parse(entry.Capability.CanRunOnDevice ? "#75D6A1" : "#F0B86B")),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            row.Children.Add(status);
             var detail = new Button { Content = "查看详情", Padding = new Thickness(12, 6), CornerRadius = new CornerRadius(10), HorizontalAlignment = HorizontalAlignment.Right };
             detail.Click += (_, _) => ShowDetails(entry);
             DockPanel.SetDock(detail, Dock.Right);
@@ -128,10 +152,11 @@ public sealed class MainView : UserControl
     private void ShowDetails(ScriptEntry entry)
     {
         _selectedHomepage = entry.HomepageUrl;
-        _openHomepage.IsVisible = Uri.TryCreate(_selectedHomepage, UriKind.Absolute, out var homeUri) && (homeUri.Scheme == "https" || homeUri.Scheme == "http");
+        _openHomepage.IsVisible = Uri.TryCreate(_selectedHomepage, UriKind.Absolute, out var homeUri) &&
+                                  (homeUri.Scheme == "https" || homeUri.Scheme == "http");
         _detailTitle.Text = entry.Name;
         _detailDescription.Text = entry.Description;
-        _detailCompatibility.Text = "Android 兼容性：该内置项目的自动化执行配置目前主要面向 Windows；Android 版当前提供目录与信息管理，不会错误地尝试运行 Windows .exe。";
+        _detailCompatibility.Text = $"{entry.Capability.Label}\n{entry.Capability.Description}";
         _detailUrl.Text = string.IsNullOrWhiteSpace(entry.HomepageUrl) ? "暂无项目主页" : entry.HomepageUrl;
         _detailPanel.IsVisible = true;
     }
@@ -148,5 +173,7 @@ public sealed class MainView : UserControl
         catch { _detailCompatibility.Text = "无法打开项目主页，请检查设备是否有可用浏览器。"; }
     }
 
-    private sealed record ScriptEntry(string Id, string Name, string Description, string Category, string HomepageUrl, int SourceCount);
+    private sealed record ScriptEntry(
+        string Id, string Name, string Description, string Category,
+        string HomepageUrl, int SourceCount, AndroidProjectCapability Capability);
 }
