@@ -31,6 +31,12 @@ internal static class AndroidStartupDiagnostics
             // Logcat remains available even if private storage cannot be resolved.
         }
 
+        // .NET for Android raises this event when a managed exception is about
+        // to be translated into a Java throwable. Log it without marking it handled,
+        // so Android keeps its normal crash semantics and the original stack is preserved.
+        global::Android.Runtime.AndroidEnvironment.UnhandledExceptionRaiser += (_, args) =>
+            Write("AndroidEnvironment.UnhandledExceptionRaiser", args.Exception);
+
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             Write("AppDomain.UnhandledException", args.ExceptionObject as Exception,
                 $"IsTerminating={args.IsTerminating}");
