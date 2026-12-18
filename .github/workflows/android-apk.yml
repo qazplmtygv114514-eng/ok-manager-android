@@ -6,11 +6,13 @@ on:
       - 'src/ScriptManager.Android/**'
       - 'scripts/*.json'
       - '.github/workflows/android-apk.yml'
+      - '.github/workflows/build.yml'
   push:
     paths:
       - 'src/ScriptManager.Android/**'
       - 'scripts/*.json'
       - '.github/workflows/android-apk.yml'
+      - '.github/workflows/build.yml'
 
 concurrency:
   group: android-apk-${{ github.ref }}
