@@ -21,6 +21,9 @@ public static unsafe class GpuAdapterList
         try
         {
             var enumAdapters1 = (delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)(*(void***)factory)[12];
+            // Reuse one descriptor buffer for every adapter. Keeping stackalloc outside
+            // the enumeration loop avoids accumulating stack space on machines with many GPUs.
+            var desc = stackalloc byte[512];
             for (uint i = 0; ; i++)
             {
                 nint adapter;
@@ -29,7 +32,6 @@ public static unsafe class GpuAdapterList
                 {
                     // DXGI_ADAPTER_DESC1: Description[128], VendorId, DeviceId, SubSysId, Revision,
                     // 3 x SIZE_T memory sizes, LUID, Flags.
-                    var desc = stackalloc byte[512];
                     var getDesc1 = (delegate* unmanaged[Stdcall]<nint, byte*, int>)(*(void***)adapter)[10];
                     if (getDesc1(adapter, desc) < 0) continue;
                     var vendor = *(uint*)(desc + 256);

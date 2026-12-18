@@ -1,29 +1,52 @@
 name: Android APK
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/ScriptManager.Android/**'
+      - 'scripts/*.json'
+      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/build.yml'
   push:
     paths:
       - 'src/ScriptManager.Android/**'
       - 'scripts/*.json'
       - '.github/workflows/android-apk.yml'
+      - '.github/workflows/build.yml'
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Install Android workload
         run: dotnet workload install android
       - name: Restore
-        run: dotnet restore src/ScriptManager.Android/ScriptManager.Android.csproj
+        run: dotnet restore src/ScriptManager.Android/ScriptManager.Android.csproj -r android-arm64
       - name: Build arm64 APK
         run: dotnet publish src/ScriptManager.Android/ScriptManager.Android.csproj -c Debug -f net10.0-android -r android-arm64 -p:AndroidPackageFormat=apk --no-restore
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ok-manager-android-arm64
           path: src/ScriptManager.Android/bin/Debug/net10.0-android/android-arm64/publish/*.apk
           if-no-files-found: error
+      - name: Publish direct APK download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Android APK build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          files: src/ScriptManager.Android/bin/Debug/net10.0-android/android-arm64/publish/*.apk
