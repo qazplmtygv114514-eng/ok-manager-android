@@ -67,7 +67,7 @@ jobs:
           # Simplified Chinese wizard text, from Inno Setup's own repository (falls back to English if this fails).
           try {
             Invoke-WebRequest -UseBasicParsing -OutFile installer/ChineseSimplified.isl `
-              -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl'
+              -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl'
           } catch {
             Write-Warning "Chinese installer translation not downloaded: $_"
           }
