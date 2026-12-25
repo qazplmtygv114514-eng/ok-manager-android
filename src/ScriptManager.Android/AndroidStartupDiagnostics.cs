@@ -41,11 +41,10 @@ internal static class AndroidStartupDiagnostics
             Write("AppDomain.UnhandledException", args.ExceptionObject as Exception,
                 $"IsTerminating={args.IsTerminating}");
 
+        // Record unobserved task exceptions without suppressing the runtime's
+        // normal escalation policy. The event is diagnostic only.
         TaskScheduler.UnobservedTaskException += (_, args) =>
-        {
             Write("TaskScheduler.UnobservedTaskException", args.Exception);
-            args.SetObserved();
-        };
 
         Write("Diagnostics initialized");
     }
