@@ -29,12 +29,12 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           # Pinned SDK = pinned .NET runtime, so update packages do not carry an unplanned runtime change.
           global-json-file: global.json
@@ -67,7 +67,7 @@ jobs:
           # Simplified Chinese wizard text, from Inno Setup's own repository (falls back to English if this fails).
           try {
             Invoke-WebRequest -UseBasicParsing -OutFile installer/ChineseSimplified.isl `
-              -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl'
+              -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl'
           } catch {
             Write-Warning "Chinese installer translation not downloaded: $_"
           }
@@ -107,7 +107,7 @@ jobs:
         run: ./tools/build-release.ps1 -Version '${{ steps.version.outputs.version }}' -BaseManifest '${{ steps.base.outputs.manifest }}'
 
       - name: Upload packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ok-manager-${{ steps.version.outputs.version }}
           path: |
@@ -127,12 +127,12 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Download packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           name: ok-manager-${{ needs.build.outputs.version }}
           path: dist
@@ -143,7 +143,7 @@ jobs:
         run: python3 .github/scripts/generate_release_notes.py --tag "$RELEASE_TAG" --output release_notes.md
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: OK-Manager ${{ github.ref_name }}
           body_path: release_notes.md

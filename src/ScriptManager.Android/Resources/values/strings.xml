@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="accessibility_service_description">允许 OK 脚本管家在你明确开启服务后读取界面结构并执行点击、滑动和返回操作。不会在未授权时启用。</string>
+</resources>
